@@ -23,7 +23,7 @@
     'เสาไฟ', 'เสาอื่นๆ', 'อาคาร/ห้องควบคุม', 'ศาลาชุมชน', 'อื่นๆ'
   ];
 
-  var STATUS_LIST = ['ใช้งานได้', 'ชำรุด', 'สูญหาย'];
+  var STATUS_LIST = ['ใช้งานได้', 'เสื่อมสภาพ', 'ชำรุด', 'สูญหาย'];
 
   var THAI_MONTHS = [
     { num: 1, short: 'ม.ค.', full: 'มกราคม' },
@@ -42,6 +42,7 @@
 
   var STATUS_COLORS = {
     'ใช้งานได้': '#198754',
+    'เสื่อมสภาพ': '#f59e0b',
     'ชำรุด': '#dc3545',
     'สูญหาย': '#6c757d'
   };
@@ -427,6 +428,7 @@
     var totalAll = kpiData.length;
     var total = filtered.length;
     var okCount = 0;
+    var degradedCount = 0;
     var brokenCount = 0;
     var missingCount = 0;
     var withPhoto = 0;
@@ -435,6 +437,7 @@
     filtered.forEach(function (item) {
       var st = normalizeStatus(item.status);
       if (st === 'ใช้งานได้') okCount++;
+      else if (st === 'เสื่อมสภาพ') degradedCount++;
       else if (st === 'ชำรุด') brokenCount++;
       else if (st === 'สูญหาย') missingCount++;
 
@@ -455,7 +458,7 @@
     });
 
     var readiness = total > 0 ? Math.round((okCount / total) * 1000) / 10 : 0;
-    var issueCount = brokenCount + missingCount;
+    var issueCount = degradedCount + brokenCount + missingCount;
     var photoPct = total > 0 ? Math.round((withPhoto / total) * 1000) / 10 : 0;
     var sharePct = totalAll > 0 ? Math.round((total / totalAll) * 1000) / 10 : 0;
 
@@ -483,7 +486,7 @@
       elIssues.className = 'kpi-stat-value ' + (issueCount > 0 ? 'val-danger' : 'val-success');
     }
     if (elIssuesSub) {
-      elIssuesSub.textContent = 'ชำรุด ' + brokenCount.toLocaleString('th-TH') + ' จุด • สูญหาย ' + missingCount.toLocaleString('th-TH') + ' จุด';
+      elIssuesSub.textContent = 'เสื่อมสภาพ ' + degradedCount.toLocaleString('th-TH') + ' • ชำรุด ' + brokenCount.toLocaleString('th-TH') + ' • สูญหาย ' + missingCount.toLocaleString('th-TH');
     }
 
     var elPhoto = document.getElementById('kpi-val-photo');
@@ -535,7 +538,7 @@
       var emptyMsg = selectedDevice
         ? 'ไม่พบข้อมูลอุปกรณ์ "' + escapeHtml(selectedDevice) + '" ตามเงื่อนไขตัวกรองที่เลือก'
         : 'ไม่พบข้อมูลตามเงื่อนไขตัวกรองที่เลือก';
-      tbody.innerHTML = '<tr><td colspan="7" class="kpi-table-empty">' + emptyMsg + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="kpi-table-empty">' + emptyMsg + '</td></tr>';
       return;
     }
 
@@ -543,13 +546,14 @@
     filtered.forEach(function (item) {
       var c = normalizeCommunity(item.community);
       if (!rowsMap[c]) {
-        rowsMap[c] = { name: c, total: 0, ok: 0, broken: 0, missing: 0, devices: {} };
+        rowsMap[c] = { name: c, total: 0, ok: 0, degraded: 0, broken: 0, missing: 0, devices: {} };
       }
       rowsMap[c].total++;
       var dev = normalizeDeviceType(item.device_type);
       rowsMap[c].devices[dev] = (rowsMap[c].devices[dev] || 0) + 1;
       var st = normalizeStatus(item.status);
       if (st === 'ใช้งานได้') rowsMap[c].ok++;
+      else if (st === 'เสื่อมสภาพ') rowsMap[c].degraded++;
       else if (st === 'ชำรุด') rowsMap[c].broken++;
       else if (st === 'สูญหาย') rowsMap[c].missing++;
     });
@@ -572,6 +576,7 @@
         '<td>' + devHtml + '</td>' +
         '<td class="num"><strong>' + r.total.toLocaleString('th-TH') + '</strong></td>' +
         '<td class="num kpi-pill-ok">' + r.ok.toLocaleString('th-TH') + '</td>' +
+        '<td class="num kpi-pill-degraded">' + r.degraded.toLocaleString('th-TH') + '</td>' +
         '<td class="num kpi-pill-bad">' + r.broken.toLocaleString('th-TH') + '</td>' +
         '<td class="num kpi-pill-miss">' + r.missing.toLocaleString('th-TH') + '</td>' +
         '<td class="num">' +
@@ -699,7 +704,7 @@
   }
 
   function renderStatusPieChart(filtered) {
-    var counts = { 'ใช้งานได้': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
+    var counts = { 'ใช้งานได้': 0, 'เสื่อมสภาพ': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
     filtered.forEach(function (item) {
       var st = normalizeStatus(item.status);
       counts[st] = (counts[st] || 0) + 1;

@@ -279,7 +279,7 @@ const isFile = window.location.protocol === 'file:';
         const imgSrc = r.image ? (r.image.startsWith('http') ? r.image : (UPLOAD_BASE + r.image.replace(/^\//, ''))) : '';
         const thumbHtml = imgSrc
           ? `<div class="photo-cell-group">
-               <img src="${imgSrc}" class="cell-thumb" title="คลิกเพื่อดูรูปขนาดใหญ่" onclick="openPhotoAction('${r.id}', '${imgSrc}')" onerror="this.outerHTML='<div class=\\'cell-thumb-empty\\' title=\\'คลิกเพื่ออัปโหลดรูปภาพ\\' onclick=\\'triggerPhotoUpload(&quot;${r.id}&quot;)\\'><i class=\\'fa-solid fa-camera\\'></i></div>'" />
+               <img data-src="${escapeHtml(imgSrc)}" data-pole-id="${escapeHtml(r.id)}" data-retries="0" class="cell-thumb lazy-thumb" alt="รูปจุดติดตั้ง" loading="lazy" decoding="async" title="คลิกเพื่อดูรูปขนาดใหญ่" onclick="openPhotoAction('${r.id}', '${escapeHtml(imgSrc)}')" onerror="handleThumbLoadError(this)" />
                <div class="photo-btn-stack">
                  <button type="button" class="btn-photo-mini" onclick="triggerPhotoUpload('${r.id}')" title="อัปโหลดรูปใหม่แทนที่รูปเดิม"><i class="fa-solid fa-upload"></i> แก้รูป</button>
                  <button type="button" class="btn-photo-mini del" onclick="deletePhotoOnly('${r.id}', '${escapeHtml(r.name)}')" title="ลบรูปภาพออกจากจุดนี้"><i class="fa-solid fa-trash-can"></i> ลบรูป</button>
@@ -340,6 +340,7 @@ const isFile = window.location.protocol === 'file:';
             <td>
               <select class="cell-select" id="stat-${r.id}">
                 <option value="ใช้งานได้" ${r.status === 'ใช้งานได้' ? 'selected' : ''}>ใช้งานได้</option>
+                <option value="เสื่อมสภาพ" ${r.status === 'เสื่อมสภาพ' ? 'selected' : ''}>เสื่อมสภาพ</option>
                 <option value="ชำรุด" ${r.status === 'ชำรุด' ? 'selected' : ''}>ชำรุด</option>
                 <option value="สูญหาย" ${r.status === 'สูญหาย' ? 'selected' : ''}>สูญหาย</option>
               </select>
@@ -355,6 +356,83 @@ const isFile = window.location.protocol === 'file:';
           </tr>
         `;
       }).join('');
+      initLazyThumbLoader();
+    }
+
+    // Throttled viewport-only thumbnail loader + backoff retry (prevents Nginx burst=80 503 drops on 378 rows)
+    let thumbObserver = null;
+    const thumbQueue = [];
+    let thumbInFlight = 0;
+    const MAX_CONCURRENT_THUMBS = 6;
+
+    function drainThumbQueue() {
+      while (thumbInFlight < MAX_CONCURRENT_THUMBS && thumbQueue.length > 0) {
+        const img = thumbQueue.shift();
+        if (!img || !img.isConnected || img.dataset.loaded === '1') continue;
+        const url = img.dataset.src;
+        if (!url) continue;
+        thumbInFlight++;
+        const done = () => {
+          thumbInFlight = Math.max(0, thumbInFlight - 1);
+          setTimeout(drainThumbQueue, 35);
+        };
+        img.addEventListener('load', () => { img.dataset.loaded = '1'; done(); }, { once: true });
+        img.addEventListener('error', done, { once: true });
+        img.src = url;
+      }
+    }
+
+    function handleThumbLoadError(img) {
+      if (!img || !img.isConnected) return;
+      const retries = parseInt(img.dataset.retries || '0', 10);
+      const url = img.dataset.src;
+      if (url && retries < 3) {
+        img.dataset.retries = String(retries + 1);
+        const delay = (retries + 1) * 900;
+        setTimeout(() => {
+          if (!img.isConnected) return;
+          img.removeAttribute('src');
+          thumbQueue.push(img);
+          drainThumbQueue();
+        }, delay);
+        return;
+      }
+      const poleId = img.dataset.poleId || '';
+      const placeholder = document.createElement('div');
+      placeholder.className = 'cell-thumb-empty';
+      placeholder.title = 'โหลดรูปไม่สำเร็จ — คลิกเพื่ออัปโหลดรูปภาพ';
+      placeholder.innerHTML = '<i class="fa-solid fa-camera"></i>';
+      placeholder.onclick = () => triggerPhotoUpload(poleId);
+      img.replaceWith(placeholder);
+    }
+
+    function initLazyThumbLoader() {
+      thumbQueue.length = 0;
+      if (thumbObserver) {
+        thumbObserver.disconnect();
+        thumbObserver = null;
+      }
+      const imgs = document.querySelectorAll('img.lazy-thumb[data-src]');
+      if (!imgs.length) return;
+      const rootEl = document.querySelector('.grid-container') || null;
+      if ('IntersectionObserver' in window) {
+        thumbObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const img = entry.target;
+              thumbObserver.unobserve(img);
+              if (img.dataset.loaded !== '1') {
+                thumbQueue.push(img);
+                drainThumbQueue();
+              }
+            }
+          });
+        }, { root: rootEl, rootMargin: '240px 0px' });
+        imgs.forEach((img) => thumbObserver.observe(img));
+      } else {
+        imgs.forEach((img) => thumbQueue.push(img));
+        drainThumbQueue();
+      }
     }
 
     async function saveRow(id) {

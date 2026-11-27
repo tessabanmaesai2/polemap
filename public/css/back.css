@@ -648,6 +648,9 @@
     .modal-card {
       width: 100%;
       max-width: 480px;
+      max-height: calc(100dvh - 32px);
+      display: flex;
+      flex-direction: column;
       background: #0f172a;
       border: 1px solid var(--border-strong);
       border-radius: 18px;
@@ -694,7 +697,7 @@
     }
     .modal-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
 
-    .modal-body { padding: 22px; }
+    .modal-body { padding: 22px; overflow-y: auto; flex: 1 1 auto; }
     .modal-footer {
       padding: 14px 22px;
       background: rgba(15, 23, 42, 0.9);

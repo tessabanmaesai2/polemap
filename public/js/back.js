@@ -234,6 +234,7 @@ const isFileProtocol = window.location.protocol === 'file:';
         const total = currentUsersMeta.total_poles ?? 0;
         const bs = currentUsersMeta.by_status || {};
         const okCount = bs['ใช้งานได้'] || 0;
+        const degradedCount = bs['เสื่อมสภาพ'] || 0;
         const brokenCount = bs['ชำรุด'] || 0;
         const missingCount = bs['สูญหาย'] || 0;
         const totalEdits = currentUsersMeta.total_edits || 0;
@@ -286,10 +287,10 @@ const isFileProtocol = window.location.protocol === 'file:';
         const statusSubEl = document.getElementById('kpiStatusSub');
         if (statusValEl) {
           statusValEl.textContent = `ใช้งานได้ ${okCount} จุด`;
-          statusValEl.style.color = (brokenCount > 0 || missingCount > 0) ? '#fbbf24' : '#34d399';
+          statusValEl.style.color = (brokenCount > 0 || missingCount > 0 || degradedCount > 0) ? '#fbbf24' : '#34d399';
         }
         if (statusSubEl) {
-          statusSubEl.textContent = `ชำรุด ${brokenCount} • สูญหาย ${missingCount} • ${locEntries || 'ไม่มีจุดติดตั้ง'} • แก้ไข ${totalEdits} ครั้ง`;
+          statusSubEl.textContent = `เสื่อมสภาพ ${degradedCount} • ชำรุด ${brokenCount} • สูญหาย ${missingCount} • ${locEntries || 'ไม่มีจุดติดตั้ง'} • แก้ไข ${totalEdits} ครั้ง`;
         }
       }
     }

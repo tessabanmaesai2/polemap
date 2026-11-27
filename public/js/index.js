@@ -709,7 +709,10 @@
             } else {
                 act.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
                 act.style.background = '';
-                if (document.getElementById('page-add').classList.contains('active')) {
+                if (typeof window.clearPrintExportCache === 'function') {
+                    window.clearPrintExportCache();
+                }
+                if (document.getElementById('page-add').classList.contains('active') || document.getElementById('page-print').classList.contains('active')) {
                     window.switchPage('list', document.getElementById('nav-list'));
                 }
             }
@@ -741,28 +744,28 @@
                     if (typeof window.syncPoleMapKpiData === 'function') {
                         window.syncPoleMapKpiData(allData);
                     }
+                    if (typeof window.syncPoleMapPrintData === 'function') {
+                        window.syncPoleMapPrintData(allData);
+                    }
                 })
                 .getSpeakerData_Proxy();
         }
 
         function updateStatusCounts() {
-            var counts = { 'ใช้งานได้': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
+            var counts = { 'ใช้งานได้': 0, 'เสื่อมสภาพ': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
             allData.forEach(function (item) {
                 if (counts[item.status] !== undefined) counts[item.status]++;
             });
 
-            // Update Filter Dropdown
+            // Update Filter Dropdown safely by value
             var filterSel = document.getElementById('filter-status');
-            filterSel.options[1].text = "ใช้งานได้ (" + counts['ใช้งานได้'] + ")";
-            filterSel.options[2].text = "ชำรุด (" + counts['ชำรุด'] + ")";
-            filterSel.options[3].text = "สูญหาย (" + counts['สูญหาย'] + ")";
-
-            // Update Edit Dropdown (Staff Only)
-            var editSel = document.getElementById('edit-status');
-            if (editSel) {
-                editSel.options[0].text = "ใช้งานได้";
-                editSel.options[1].text = "ชำรุด";
-                editSel.options[2].text = "สูญหาย";
+            if (filterSel) {
+                for (var i = 0; i < filterSel.options.length; i++) {
+                    var opt = filterSel.options[i];
+                    if (opt.value && counts[opt.value] !== undefined) {
+                        opt.text = opt.value + " (" + counts[opt.value] + ")";
+                    }
+                }
             }
         }
 
@@ -786,7 +789,9 @@
                 if (fDev && (item.device_type || 'ลำโพง') !== fDev) return;
 
                 filteredCount++;
-                var iconColor = item.status === 'ใช้งานได้' ? 'green' : (item.status === 'ชำรุด' ? 'red' : 'grey');
+                var iconColor = (typeof window.getStatusMarkerColor === 'function')
+                    ? window.getStatusMarkerColor(item.status)
+                    : (item.status === 'ใช้งานได้' ? 'green' : (item.status === 'เสื่อมสภาพ' ? 'orange' : (item.status === 'ชำรุด' ? 'red' : 'grey')));
                 var markerIcon = new L.Icon({
                     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-' + iconColor + '.png',
                     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
@@ -818,7 +823,9 @@
 
                 // Status Badge Logic (Uses badge-ui for standard UI)
                 var sTerm = (item.status || "").trim();
-                var statusColor = sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'ชำรุด' ? 'var(--danger)' : 'var(--gray)');
+                var statusColor = (typeof window.getStatusColorVar === 'function')
+                    ? window.getStatusColorVar(sTerm)
+                    : (sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'เสื่อมสภาพ' ? '#d97706' : (sTerm === 'ชำรุด' ? 'var(--danger)' : 'var(--gray)')));
                 var statusBadge = '<span class="badge-ui" style="background:' + statusColor + '; padding:2px 8px; font-size:10px;">' + item.status + '</span>';
 
                 card.style.borderLeftColor = statusColor;
@@ -960,7 +967,7 @@
                 if (item.Image) {
                     var imgDiv = document.createElement('div');
                     imgDiv.id = 'd-image-area';
-                    imgDiv.style = "width:100%; height:250px; background:#f0f2f5; border-radius:12px; margin-top:10px; overflow:hidden; position:relative; cursor:zoom-in; display:flex; justify-content:center; align-items:center;";
+                    imgDiv.style = "width:100%; height:200px; background:#f0f2f5; border-radius:12px; margin-top:10px; overflow:hidden; position:relative; cursor:zoom-in; display:flex; justify-content:center; align-items:center;";
 
                     imgDiv.onclick = function (e) {
                         e.stopPropagation();
@@ -999,12 +1006,18 @@
                 if (badge) {
                     badge.innerText = item.status;
                     var sTerm = (item.status || "").trim();
-                    badge.style.background = sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'ชำรุด' ? 'var(--danger)' : 'var(--gray)');
+                    badge.style.background = (typeof window.getStatusColorVar === 'function')
+                        ? window.getStatusColorVar(sTerm)
+                        : (sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'เสื่อมสภาพ' ? '#d97706' : (sTerm === 'ชำรุด' ? 'var(--danger)' : 'var(--gray)')));
                 }
 
-                // 7. Admin Panel
+                // 7. Admin Panel & Maintenance Section
                 var adminPanel = document.getElementById('admin-panel');
                 if (adminPanel) adminPanel.style.display = currentUser ? 'flex' : 'none';
+
+                if (typeof window.renderDetailMaintenanceSection === 'function') {
+                    window.renderDetailMaintenanceSection(item, currentUser);
+                }
 
                 // 8. Map Toggle
                 var mapBtn = document.getElementById('btn-toggle-map');
@@ -1300,9 +1313,9 @@
         };
 
         window.switchPage = function (pid, el) {
-            if (pid === 'add' && !currentUser) {
+            if ((pid === 'add' || pid === 'print') && !currentUser) {
                 document.getElementById('login-modal').style.display = 'flex';
-                window.showToast("กรุณา Login เพื่อเข้าใช้งานเมนูนี้");
+                window.showToast(pid === 'print' ? "กรุณา Login เพื่อเข้าใช้งานเมนูส่งออกรายงาน Excel" : "กรุณา Login เพื่อเข้าใช้งานเมนูนี้");
                 return;
             }
 
@@ -1333,6 +1346,7 @@
 
             if (pid === 'list' && map) setTimeout(function () { map.invalidateSize(); }, 300);
             if (pid === 'kpi' && typeof window.onKpiTabShown === 'function') window.onKpiTabShown();
+            if (pid === 'print' && typeof window.onPrintTabShown === 'function') window.onPrintTabShown();
         };
 
         window.startCaptureAndSave = function () {
@@ -1604,49 +1618,9 @@
             img.src = srcData;
         };
 
-        // 📊 Report Generation Logic (With Progress Window)
+        // 📊 Report Export is handled by modular public/js/print.js (Genuine Excel .xlsx Export)
         window.generateReport = function () {
-            const output = document.getElementById('report-output');
-            const openBtn = document.getElementById('btn-open-report');
-
-            Swal.fire({
-                title: 'กำลังสร้างรายงาน...',
-                html: 'ระบบกำลังประมวลผลข้อมูลและสร้างไฟล์ใน Google Drive<br>กรุณารอสักครู่... <b></b>%',
-                timer: 20000,
-                timerProgressBar: true,
-                allowOutsideClick: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                    const b = Swal.getHtmlContainer().querySelector('b');
-                    let p = 0;
-                    const timerInterval = setInterval(() => {
-                        p += 5;
-                        if (p > 95) p = 95;
-                        if (b) b.textContent = p;
-                    }, 500);
-                }
-            });
-
-            google.script.run.withSuccessHandler(function (res) {
-                Swal.close();
-                if (res.success) {
-                    output.style.display = 'block';
-                    openBtn.onclick = function () { window.open(res.url, '_blank'); };
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'สร้างรายงานสำเร็จ!',
-                        text: res.msg,
-                        confirmButtonText: 'เปิดดูไฟล์รายงาน',
-                        showCancelButton: true,
-                        cancelButtonText: 'ปิด'
-                    }).then((result) => {
-                        if (result.isConfirmed) window.open(res.url, '_blank');
-                    });
-                } else {
-                    Swal.fire({ icon: 'error', title: 'ล้มเหลว', text: res.msg });
-                }
-            }).withFailureHandler(function (err) {
-                Swal.close();
-                Swal.fire({ icon: 'error', title: 'ระบบขัดข้อง', text: err });
-            }).PrintModule_generateSummaryReport_Proxy(true);
+            if (typeof window.exportPoleMapExcel === 'function') {
+                return window.exportPoleMapExcel();
+            }
         };

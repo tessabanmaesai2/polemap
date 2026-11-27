@@ -8,7 +8,7 @@
   <link rel="apple-touch-icon" href="polemap_logo.png" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="public/css/manage.css" />
+  <link rel="stylesheet" href="public/css/manage.css?v=20261127e" />
 </head>
 <body>
 
@@ -110,6 +110,7 @@
       <select id="sheet-filter-stat" class="toolbar-select" onchange="renderGrid()">
         <option value="">สถานะ: ทั้งหมด</option>
         <option value="ใช้งานได้">ใช้งานได้</option>
+        <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
         <option value="ชำรุด">ชำรุด</option>
         <option value="สูญหาย">สูญหาย</option>
       </select>
@@ -221,6 +222,7 @@
           <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">สถานะ</label>
           <select id="new-status" class="form-field" style="margin-bottom:0;">
             <option value="ใช้งานได้">ใช้งานได้</option>
+            <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
             <option value="ชำรุด">ชำรุด</option>
             <option value="สูญหาย">สูญหาย</option>
           </select>
@@ -271,6 +273,6 @@
   <!-- Toast Notification -->
   <div class="toast-msg" id="toast-msg"></div>
 
-  <script src="public/js/manage.js"></script>
+  <script src="public/js/manage.js?v=20261127e"></script>
 </body>
 </html>

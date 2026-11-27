@@ -47,9 +47,9 @@ function createApp() {
   app.use('/polemap/api', apiRouter);
   app.use('/api', apiRouter);
 
-  // Static Files
-  app.use('/polemap/uploads', express.static(UPLOADS_DIR));
-  app.use('/uploads', express.static(UPLOADS_DIR));
+  // Static Files (Cache uploaded photos 7d to prevent burst re-fetching on table re-render)
+  app.use('/polemap/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
+  app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
   app.use('/polemap/public', express.static(path.join(PROJECT_DIR, 'public')));
   app.use('/public', express.static(path.join(PROJECT_DIR, 'public')));
 

@@ -21,9 +21,20 @@
             --z-list: 1;
         }
 
-        /* 🔧 FIX: Ensure SweetAlert is always on top of Detail Modal (z-index: 12000) */
+        /* 🔧 FIX: Ensure SweetAlert is always on top of Detail Modal and fits short laptop screens */
         div:where(.swal2-container) {
-            z-index: 20000 !important;
+            z-index: var(--z-alert) !important;
+            padding: 12px !important;
+        }
+        div:where(.swal2-popup) {
+            max-height: calc(100dvh - 24px) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            padding: 16px !important;
+        }
+        div:where(.swal2-html-container) {
+            max-height: calc(100dvh - 210px) !important;
+            overflow-y: auto !important;
         }
 
         body {
@@ -790,27 +801,32 @@
         left: 0;
         width: 100vw;
         height: 100vh;
+        height: 100dvh;
         background: rgba(0, 0, 0, 0.6);
         display: none;
-        z-index: 1050; /* 📌 บังคับให้อยู่ในระดับต่ำกว่า Swal (1060) เพื่อไม่ให้บัง Popup ยืนยันการลบ */
+        z-index: var(--z-modal); /* 📌 สูงกว่า Header (20000) และ Nav Bar (10000) แต่ต่ำกว่า Swal (40000) */
         justify-content: center;
         align-items: center;
+        padding: 14px;
+        box-sizing: border-box;
         backdrop-filter: blur(8px);
     }
 
     .modal-content {
         background: white;
-        width: 95%;
-        max-width: 400px;
-        padding: 15px;
+        width: 100%;
+        max-width: 480px;
+        padding: 16px;
         border-radius: 20px;
         position: relative;
         text-align: center;
         box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        max-height: 90vh;
+        max-height: calc(100dvh - 28px);
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .modal-close {

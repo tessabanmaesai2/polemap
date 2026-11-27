@@ -41,7 +41,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .filter-bar-title i {

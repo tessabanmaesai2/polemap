@@ -1,0 +1,491 @@
+/* ==========================================================================
+   POLE MAP — Executive Action-First Excel Export Studio (ARC-001 / ARC-003)
+   Clean visual hierarchy matching #page-kpi:
+   1. Top Hero Action Bar (Report Pills + Primary Export Button ALWAYS visible)
+   2. Compact Collapsible Filter Bar (clean <select> grid, zero chip clutter)
+   3. Collapsible Advanced Sheet/Column Drawer (collapsed by default)
+   4. Sorted Interactive Preview Table with Row Checkboxes
+   ========================================================================== */
+
+.print-page-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   1. Top Action-First Export Hero Card (Always Visible Above the Fold)
+   -------------------------------------------------------------------------- */
+.print-hero-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 15px 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  border-top: 4px solid var(--success);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.print-hero-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.print-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.print-hero-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.print-hero-title i {
+  color: var(--success);
+}
+
+.print-hero-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.print-hero-sub {
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.print-stat-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.print-stat-dot.s-comm     { background: #e7f1ff; color: var(--primary); }
+.print-stat-dot.s-ok       { background: #dcfce7; color: #15803d; }
+.print-stat-dot.s-degraded { background: #fef3c7; color: #b45309; }
+.print-stat-dot.s-bad      { background: #fee2e2; color: #b91c1c; }
+.print-stat-dot.s-miss     { background: #e2e8f0; color: #475569; }
+
+.btn-excel-export {
+  background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 11px 20px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(25, 135, 84, 0.28);
+  transition: 0.16s;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.btn-excel-export:hover:not(:disabled) {
+  background: #125c39;
+  transform: translateY(-1px);
+}
+
+.btn-excel-export:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Compact Horizontal Report Type Pill Strip (Replaces 6 giant bulky cards) */
+.print-report-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 0 4px;
+  scrollbar-width: thin;
+}
+
+.print-rtype-pill {
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: 0.15s;
+}
+
+.print-rtype-pill:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: #eff6ff;
+}
+
+.print-rtype-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(13, 110, 253, 0.25);
+}
+
+.print-rtype-pill.active i {
+  color: #ffffff;
+}
+
+.print-rtype-pill i {
+  color: var(--primary);
+  font-size: 12px;
+}
+
+.print-rtype-desc-bar {
+  font-size: 12px;
+  color: #475569;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 7px 11px;
+  border: 1px solid #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Success Download Banner */
+.print-success-box {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 11px;
+  padding: 9px 13px;
+}
+
+.print-success-box.is-visible {
+  display: flex;
+}
+
+.print-success-info {
+  font-size: 12.5px;
+  color: #166534;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  word-break: break-word;
+}
+
+.btn-excel-redownload {
+  border: 1.5px solid var(--success);
+  background: #ffffff;
+  color: var(--success);
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: 0.15s;
+}
+
+.btn-excel-redownload:hover {
+  background: var(--success);
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   2. Clean Collapsible Filter Card (Matches #page-kpi 100%)
+   -------------------------------------------------------------------------- */
+.print-filter-bar {
+  margin-bottom: 0;
+}
+
+.print-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.print-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+/* --------------------------------------------------------------------------
+   3. Collapsible Advanced Sheet & Column Drawer (Collapsed by default)
+   -------------------------------------------------------------------------- */
+.print-advanced-bar {
+  margin-bottom: 0;
+}
+
+.print-sheets-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.print-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.print-check-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  font-size: 12px;
+  color: #1e293b;
+  transition: 0.14s;
+  user-select: none;
+}
+
+.print-check-item:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.print-check-item input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.print-adv-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.print-mini-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-print-mini {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.14s;
+  white-space: nowrap;
+}
+
+.btn-print-mini:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: #eff6ff;
+}
+
+/* --------------------------------------------------------------------------
+   4. Sorted Interactive Preview Table
+   -------------------------------------------------------------------------- */
+.print-preview-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 15px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.print-preview-table {
+  min-width: 680px;
+}
+
+.print-preview-table th.col-chk,
+.print-preview-table td.col-chk {
+  width: 38px;
+  text-align: center;
+  padding-left: 8px;
+  padding-right: 4px;
+}
+
+.print-preview-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.print-status-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.print-status-badge.st-ok       { background: var(--success); }
+.print-status-badge.st-degraded { background: var(--degraded-dark, #d97706); }
+.print-status-badge.st-bad      { background: var(--danger); }
+.print-status-badge.st-miss     { background: var(--gray); }
+
+.print-load-more-wrap {
+  display: none;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 6px;
+  flex-wrap: wrap;
+}
+
+.print-load-more-wrap.is-visible {
+  display: flex;
+}
+
+.btn-print-more {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn-print-more:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: #eff6ff;
+}
+
+.print-rtype-pill:focus:not(:focus-visible),
+.btn-print-mini:focus:not(:focus-visible),
+.btn-excel-export:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints (Mobile Portrait, Landscape, Tablet, Desktop)
+   -------------------------------------------------------------------------- */
+@media (min-width: 560px), (orientation: landscape) and (min-width: 480px) {
+  .print-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .print-sheets-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .print-check-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 760px) {
+  .print-hero-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .btn-excel-export {
+    width: auto;
+    min-width: 225px;
+    flex-shrink: 0;
+  }
+
+  .print-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .print-check-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .print-check-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .print-hero-card {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .print-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .btn-excel-export {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+}

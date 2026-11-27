@@ -4,11 +4,145 @@ const { getThaiNow, readJson, writeJsonAtomic } = require('../utils/core.cjs');
 const { getUserDisplayNameMap, resolveDisplayName } = require('../users/userService.cjs');
 const { safeDeleteUpload, saveBase64Image } = require('./uploadService.cjs');
 
+const MAINTENANCE_ACTIONS = {
+  report_repair: { action: 'report_repair', label: 'แจ้งซ่อม', status: 'ชำรุด' },
+  repair_done: { action: 'repair_done', label: 'ซ่อมเสร็จแล้ว', status: 'ใช้งานได้' },
+  replace_new: { action: 'replace_new', label: 'เปลี่ยนใหม่', status: 'ใช้งานได้' },
+  degraded: { action: 'degraded', label: 'เสื่อมสภาพ', status: 'เสื่อมสภาพ' },
+  mark_missing: { action: 'mark_missing', label: 'สูญหาย', status: 'สูญหาย' }
+};
+
+function mapStatusToActionKey(status) {
+  const s = String(status || '').trim();
+  if (s === 'ชำรุด') return 'report_repair';
+  if (s === 'เสื่อมสภาพ') return 'degraded';
+  if (s === 'สูญหาย') return 'mark_missing';
+  return 'repair_done';
+}
+
+function normalizeCustomThaiTimestamp(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  const s = raw.trim();
+  if (!s) return '';
+  // Accept explicit DD/MM/YYYY HH:mm[:ss]
+  const mThai = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (mThai) {
+    const dd = String(parseInt(mThai[1], 10)).padStart(2, '0');
+    const mm = String(parseInt(mThai[2], 10)).padStart(2, '0');
+    let yyyy = parseInt(mThai[3], 10);
+    if (yyyy > 0 && yyyy < 2400) yyyy += 543;
+    const hh = String(parseInt(mThai[4] || '0', 10)).padStart(2, '0');
+    const mi = String(parseInt(mThai[5] || '0', 10)).padStart(2, '0');
+    const ss = String(parseInt(mThai[6] || '0', 10)).padStart(2, '0');
+    return `${dd}/${mm}/${yyyy} ${hh}:${mi}:${ss}`;
+  }
+  // Accept HTML datetime-local (YYYY-MM-DDTHH:mm[:ss])
+  const mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (mIso) {
+    let yyyy = parseInt(mIso[1], 10);
+    if (yyyy > 0 && yyyy < 2400) yyyy += 543;
+    return `${mIso[3]}/${mIso[2]}/${yyyy} ${mIso[4]}:${mIso[5]}:${mIso[6] || '00'}`;
+  }
+  return '';
+}
+
+function summarizeMaintenanceLogs(rawLogs, nameMap) {
+  const logs = Array.isArray(rawLogs) ? rawLogs : [];
+  const summary = {
+    repair_report_count: 0,
+    repair_done_count: 0,
+    replace_count: 0,
+    degraded_count: 0,
+    missing_count: 0,
+    total_count: logs.length,
+    last_repair_reported_at: '',
+    last_repair_reported_by: '',
+    last_repair_done_at: '',
+    last_repair_done_by: '',
+    last_replaced_at: '',
+    last_replaced_by: '',
+    last_degraded_at: '',
+    last_degraded_by: '',
+    last_missing_at: '',
+    last_missing_by: '',
+    last_event_action: '',
+    last_event_label: '',
+    last_event_at: '',
+    last_event_by: ''
+  };
+
+  const publicLogs = logs.map((entry, idx) => {
+    const def = MAINTENANCE_ACTIONS[entry.action] || null;
+    const actorName = entry.actor
+      ? resolveDisplayName(entry.actor, nameMap)
+      : (entry.actor_name || 'เจ้าหน้าที่');
+    const label = entry.action_label || (def ? def.label : String(entry.action || 'อัปเดตสถานะ'));
+    const ts = entry.timestamp || entry.recorded_at || '';
+
+    if (idx === 0) {
+      summary.last_event_action = entry.action || '';
+      summary.last_event_label = label;
+      summary.last_event_at = ts;
+      summary.last_event_by = actorName;
+    }
+
+    if (entry.action === 'report_repair') {
+      summary.repair_report_count++;
+      if (!summary.last_repair_reported_at) {
+        summary.last_repair_reported_at = ts;
+        summary.last_repair_reported_by = actorName;
+      }
+    } else if (entry.action === 'repair_done') {
+      summary.repair_done_count++;
+      if (!summary.last_repair_done_at) {
+        summary.last_repair_done_at = ts;
+        summary.last_repair_done_by = actorName;
+      }
+    } else if (entry.action === 'replace_new') {
+      summary.replace_count++;
+      if (!summary.last_replaced_at) {
+        summary.last_replaced_at = ts;
+        summary.last_replaced_by = actorName;
+      }
+    } else if (entry.action === 'degraded') {
+      summary.degraded_count++;
+      if (!summary.last_degraded_at) {
+        summary.last_degraded_at = ts;
+        summary.last_degraded_by = actorName;
+      }
+    } else if (entry.action === 'mark_missing') {
+      summary.missing_count++;
+      if (!summary.last_missing_at) {
+        summary.last_missing_at = ts;
+        summary.last_missing_by = actorName;
+      }
+    }
+
+    // Public-safe log entry: NEVER expose raw login username (actor)
+    return {
+      id: entry.id || '',
+      action: entry.action || '',
+      action_label: label,
+      prev_status: entry.prev_status || '',
+      new_status: entry.new_status || '',
+      note: entry.note || '',
+      actor_name: actorName,
+      timestamp: ts,
+      recorded_at: entry.recorded_at || ts
+    };
+  });
+
+  return { publicLogs, summary };
+}
+
 function enrichPoleDisplayNames(pole, nameMap) {
+  const { publicLogs, summary } = summarizeMaintenanceLogs(pole.maintenance_logs, nameMap);
   return {
     ...pole,
     created_by_name: pole.created_by ? resolveDisplayName(pole.created_by, nameMap) : '',
-    updated_by_name: pole.updated_by ? resolveDisplayName(pole.updated_by, nameMap) : ''
+    updated_by_name: pole.updated_by ? resolveDisplayName(pole.updated_by, nameMap) : '',
+    maintenance_logs: publicLogs,
+    maintenance_summary: summary
   };
 }
 
@@ -155,6 +289,26 @@ function handleUpdatePole(req, res) {
     let locType = body.location_type !== undefined ? body.location_type : (existing.location_type || 'เสาไฟ');
     if (locType === 'เสา (Pole)' || locType === 'เสาเทศบาล') locType = 'เสาไฟ';
 
+    const nextStatus = body.status !== undefined ? body.status : (body.Status !== undefined ? body.Status : existing.status);
+    const existingLogs = Array.isArray(existing.maintenance_logs) ? existing.maintenance_logs.slice() : [];
+
+    // Automatically log status transitions done through the Edit form so no history is lost
+    if (nextStatus && nextStatus !== existing.status) {
+      const mappedKey = mapStatusToActionKey(nextStatus);
+      const actionDef = MAINTENANCE_ACTIONS[mappedKey];
+      existingLogs.unshift({
+        id: crypto.randomUUID(),
+        action: actionDef.action,
+        action_label: actionDef.label,
+        prev_status: existing.status || 'ใช้งานได้',
+        new_status: nextStatus,
+        note: String(body.note !== undefined ? body.note : (body.Note !== undefined ? body.Note : '')).trim() || 'เปลี่ยนสถานะจากหน้าแก้ไขข้อมูล',
+        actor: String(editor).trim(),
+        timestamp: thaiNow,
+        recorded_at: thaiNow
+      });
+    }
+
     const updatedPole = {
       ...existing,
       community: body.community !== undefined ? String(body.community).trim() : (body.Community !== undefined ? String(body.Community).trim() : existing.community),
@@ -162,7 +316,7 @@ function handleUpdatePole(req, res) {
       device_type: body.device_type !== undefined ? body.device_type : (existing.device_type || 'ลำโพง'),
       location_type: locType,
       note: body.note !== undefined ? String(body.note).trim() : (body.Note !== undefined ? String(body.Note).trim() : existing.note),
-      status: body.status !== undefined ? body.status : (body.Status !== undefined ? body.Status : existing.status),
+      status: nextStatus,
       lat,
       lng,
       coordinates: coords,
@@ -171,7 +325,8 @@ function handleUpdatePole(req, res) {
       created_at: existing.created_at || existing.updated_at || thaiNow,
       created_by: existing.created_by || existing.updated_by || 'admin',
       updated_at: thaiNow,
-      updated_by: String(editor).trim()
+      updated_by: String(editor).trim(),
+      maintenance_logs: existingLogs
     };
 
     poles[index] = updatedPole;
@@ -218,9 +373,71 @@ function handleDeletePole(req, res) {
   }
 }
 
+function handleMaintenanceAction(req, res) {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+    const actionKey = String(body.action || '').trim();
+    const actionDef = MAINTENANCE_ACTIONS[actionKey];
+    if (!actionDef) {
+      return res.status(400).json({ success: false, error: 'ประเภทการดำเนินการซ่อมบำรุงไม่ถูกต้อง' });
+    }
+
+    const poles = readJson(POLES_FILE, []);
+    const index = poles.findIndex(p => p.id === id);
+    if (index === -1) {
+      return res.status(404).json({ success: false, error: 'ไม่พบจุดติดตั้งที่ต้องการบันทึกประวัติ' });
+    }
+
+    const existing = poles[index];
+    const actor = String(req.user || 'admin').trim();
+    const recordedNow = getThaiNow();
+    const eventTimestamp = normalizeCustomThaiTimestamp(body.timestamp || body.event_time) || recordedNow;
+    const noteText = String(body.note || '').trim().slice(0, 500);
+
+    const logEntry = {
+      id: crypto.randomUUID(),
+      action: actionDef.action,
+      action_label: actionDef.label,
+      prev_status: existing.status || 'ใช้งานได้',
+      new_status: actionDef.status,
+      note: noteText,
+      actor,
+      timestamp: eventTimestamp,
+      recorded_at: recordedNow
+    };
+
+    const nextLogs = Array.isArray(existing.maintenance_logs) ? existing.maintenance_logs.slice() : [];
+    nextLogs.unshift(logEntry);
+
+    const updatedPole = {
+      ...existing,
+      status: actionDef.status,
+      updated_at: recordedNow,
+      updated_by: actor,
+      maintenance_logs: nextLogs
+    };
+
+    poles[index] = updatedPole;
+    writeJsonAtomic(POLES_FILE, poles);
+
+    const nameMap = getUserDisplayNameMap();
+    const enriched = enrichPoleDisplayNames(updatedPole, nameMap);
+
+    res.json({
+      success: true,
+      message: `บันทึก "${actionDef.label}" เรียบร้อยแล้ว (สถานะ: ${actionDef.status})`,
+      log: enriched.maintenance_logs[0],
+      data: enriched
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
 function handleSummary(req, res) {
   const poles = readJson(POLES_FILE, []);
-  const byStatus = { 'ใช้งานได้': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
+  const byStatus = { 'ใช้งานได้': 0, 'เสื่อมสภาพ': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
   const byType = {};
   const byLocation = {};
   const byCommunity = {};
@@ -247,16 +464,18 @@ function handleSummary(req, res) {
     byLocation,
     byCommunity,
     generated_at: getThaiNow(),
-    msg: `สรุปข้อมูลทั้งสิ้น ${poles.length} จุดติดตั้ง (ณ ${getThaiNow()})`,
-    url: '/polemap/manage'
+    msg: `สรุปข้อมูลทั้งสิ้น ${poles.length} จุดติดตั้ง (ณ ${getThaiNow()})`
   });
 }
 
 module.exports = {
+  MAINTENANCE_ACTIONS,
+  summarizeMaintenanceLogs,
   handleGetPoles,
   handleGetSinglePole,
   handleCreatePole,
   handleUpdatePole,
   handleDeletePole,
+  handleMaintenanceAction,
   handleSummary
 };

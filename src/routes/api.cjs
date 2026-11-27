@@ -19,8 +19,10 @@ const {
   handleCreatePole,
   handleUpdatePole,
   handleDeletePole,
+  handleMaintenanceAction,
   handleSummary
 } = require('../poles/poleService.cjs');
+const { handleExportExcel } = require('../poles/reportService.cjs');
 
 function createApiRouter() {
   const router = express.Router();
@@ -53,9 +55,11 @@ function createApiRouter() {
   router.get('/poles/:id', handleGetSinglePole);
   router.post('/poles', authenticate, handleCreatePole);
   router.put('/poles/:id', authenticate, handleUpdatePole);
+  router.post('/poles/:id/maintenance', authenticate, handleMaintenanceAction);
   router.delete('/poles/:id', authenticate, handleDeletePole);
 
   router.get('/reports/summary', handleSummary);
+  router.post('/reports/export-excel', authenticate, handleExportExcel);
   router.get('/health', (req, res) => res.json({ status: 'ok', service: 'POLE MAP', time: getThaiNow() }));
 
   return router;

@@ -454,6 +454,9 @@
       border-radius: 12px;
       max-width: 520px;
       width: 100%;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      box-sizing: border-box;
       box-shadow: 0 20px 40px rgba(0,0,0,0.35);
     }
 

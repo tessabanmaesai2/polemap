@@ -1,0 +1,438 @@
+/* ==========================================================================
+   POLE MAP — Equipment Maintenance Lifecycle, Confirmation Popup &
+   Report Template Selector Module (ARC-001 / ARC-003)
+   ========================================================================== */
+
+:root {
+  --degraded: #f59e0b;
+  --degraded-dark: #d97706;
+}
+
+/* Ensure SweetAlert2 confirmation popup ALWAYS renders above every modal */
+div:where(.swal2-container) {
+  z-index: 40000 !important;
+}
+
+/* --------------------------------------------------------------------------
+   1. Maintenance Action Buttons Panel (Staff Only inside #detail-modal)
+   -------------------------------------------------------------------------- */
+.maint-actions-box {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.maint-actions-box.is-visible {
+  display: flex;
+}
+
+.maint-actions-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.maint-actions-title i {
+  color: var(--primary);
+}
+
+.maint-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.btn-maint {
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: 0.16s;
+  white-space: nowrap;
+}
+
+.btn-maint:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.96);
+}
+
+.btn-maint:active {
+  transform: scale(0.98);
+}
+
+.btn-maint.act-repair {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.btn-maint.act-done {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.btn-maint.act-replace {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.btn-maint.act-degraded {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.btn-maint.act-missing {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+  grid-column: span 2;
+}
+
+/* --------------------------------------------------------------------------
+   2. Maintenance History Timeline Card inside #detail-modal
+   -------------------------------------------------------------------------- */
+.maint-history-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.maint-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.maint-history-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.maint-history-title i {
+  color: var(--primary);
+}
+
+.maint-counters-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.maint-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.maint-counter-pill.c-repair   { background: #fee2e2; color: #b91c1c; }
+.maint-counter-pill.c-done     { background: #dcfce7; color: #15803d; }
+.maint-counter-pill.c-replace  { background: #dbeafe; color: #1d4ed8; }
+.maint-counter-pill.c-degraded { background: #fef3c7; color: #b45309; }
+.maint-counter-pill.c-missing  { background: #e2e8f0; color: #475569; }
+
+.maint-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 185px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.maint-log-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.maint-log-item.l-repair   { border-left-color: var(--danger); }
+.maint-log-item.l-done     { border-left-color: var(--success); }
+.maint-log-item.l-replace  { border-left-color: var(--primary); }
+.maint-log-item.l-degraded { border-left-color: var(--degraded); }
+.maint-log-item.l-missing  { border-left-color: var(--gray); }
+
+.maint-log-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.maint-log-action {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.maint-log-time {
+  font-size: 11px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.maint-log-meta {
+  font-size: 11.5px;
+  color: #475569;
+  margin-top: 3px;
+}
+
+.maint-log-note {
+  font-size: 12px;
+  color: #1e293b;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #eef2f6;
+}
+
+.maint-empty-text {
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: center;
+  padding: 8px 0;
+}
+
+/* --------------------------------------------------------------------------
+   3. SweetAlert2 Confirmation Popup Layout
+   -------------------------------------------------------------------------- */
+.maint-confirm-box {
+  text-align: left;
+  font-family: 'Kanit', sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.maint-confirm-summary {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.maint-status-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.maint-pill-status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.maint-pill-status.s-ok       { background: var(--success); }
+.maint-pill-status.s-degraded { background: var(--degraded-dark); }
+.maint-pill-status.s-bad      { background: var(--danger); }
+.maint-pill-status.s-miss     { background: var(--gray); }
+
+.maint-confirm-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.maint-confirm-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 13px;
+  background: #ffffff;
+}
+
+.maint-confirm-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.maint-confirm-hint {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   4. Smart Report Template Picker Cards inside #page-print
+   -------------------------------------------------------------------------- */
+.report-type-card-wrap {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 15px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.report-type-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.report-type-btn {
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 13px;
+  padding: 11px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: 'Kanit', sans-serif;
+  transition: 0.16s;
+}
+
+.report-type-btn:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.report-type-btn.active {
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.14);
+}
+
+.report-type-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  background: #e7f1ff;
+  color: var(--primary);
+}
+
+.report-type-btn.tone-repair .report-type-icon   { background: #fee2e2; color: var(--danger); }
+.report-type-btn.tone-history .report-type-icon  { background: #dcfce7; color: var(--success); }
+.report-type-btn.tone-degraded .report-type-icon { background: #fef3c7; color: var(--degraded-dark); }
+.report-type-btn.tone-kpi .report-type-icon      { background: #ede9fe; color: #7c3aed; }
+.report-type-btn.tone-custom .report-type-icon   { background: #e2e8f0; color: #475569; }
+
+.report-type-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.report-type-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.report-type-desc {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+/* Status badge & pills for เสื่อมสภาพ across KPI & Print */
+.kpi-pill-degraded {
+  color: var(--degraded-dark);
+  font-weight: 600;
+}
+
+.print-stat-pill.pill-degraded {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.print-status-badge.st-degraded {
+  background: var(--degraded-dark);
+}
+
+.print-select-chip.active.tone-degraded {
+  background: var(--degraded-dark);
+  border-color: var(--degraded-dark);
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.22);
+}
+
+@media (min-width: 560px), (orientation: landscape) and (min-width: 480px) {
+  .report-type-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .report-type-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .report-type-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .report-type-btn {
+    padding: 8px 10px;
+  }
+
+  .maint-btn-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .btn-maint.act-missing {
+    grid-column: span 1;
+  }
+}

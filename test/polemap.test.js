@@ -50,9 +50,13 @@ test('no hardcoded passwords or shortcut PIN remain in server.cjs / src/', () =>
 
 test('public read endpoints and modular frontend assets serve 200 OK', async () => {
   resetRadarStateForTests();
-  for (const p of ['/polemap/', '/polemap/manage', '/polemap/back', '/polemap/public/css/index.css', '/polemap/public/js/index.js', '/polemap/public/css/manage.css', '/polemap/public/js/manage.js', '/polemap/public/css/back.css', '/polemap/public/js/back.js', '/polemap/api/poles', '/polemap/api/reports/summary', '/polemap/api/health']) {
+  for (const p of ['/polemap/', '/polemap/manage', '/polemap/back', '/polemap/public/css/index.css', '/polemap/public/css/kpi.css', '/polemap/public/js/index.js', '/polemap/public/js/kpi.js', '/polemap/public/css/manage.css', '/polemap/public/js/manage.js', '/polemap/public/css/back.css', '/polemap/public/js/back.js', '/polemap/api/poles', '/polemap/api/reports/summary', '/polemap/api/health']) {
     const res = await fetch(`${base}${p}`);
     assert.equal(res.status, 200, `Expected 200 for ${p}`);
+  }
+  const indexHtml = await fetch(`${base}/polemap/`).then(r => r.text());
+  for (const token of ['list-filter-bar', 'btn-toggle-list-filter', 'nav-kpi', 'page-kpi', 'kpi-filter-bar', 'btn-toggle-kpi-filter', 'kpi-chart-status-pie', 'kpi-chart-device-pie', 'kpi-chart-comm-bar', 'kpi-chart-time-bar', 'kpi-table-device-scope', 'public/css/kpi.css', 'public/js/kpi.js']) {
+    assert.ok(indexHtml.includes(token), `index.html must include ${token}`);
   }
 });
 

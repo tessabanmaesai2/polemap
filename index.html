@@ -19,7 +19,11 @@
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <link rel="stylesheet" href="public/css/index.css">
+    <!-- Chart.js (KPI Pie & Comparative Bar Charts) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <link rel="stylesheet" href="public/css/index.css?v=20261127">
+    <link rel="stylesheet" href="public/css/kpi.css?v=20261127">
 
 
 
@@ -79,26 +83,45 @@
 
     <!-- 📋 MENU 1: รายการ (Order: Filter -> Map -> List) -->
     <div id="page-list" class="page active">
-        <div class="filter-bar">
-            <input type="text" id="search-input" class="form-control" placeholder="ค้นหาเป้าหมาย, ชื่อจุดติดตั้ง, ชุมชน, ประเภทอุปกรณ์, หมายเหตุ...">
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <select id="filter-status" class="form-control" style="flex:1; min-width:130px;">
-                    <option value="">สถานะ: ทั้งหมด</option>
-                    <option value="ใช้งานได้">ใช้งานได้</option>
-                    <option value="ชำรุด">ชำรุด</option>
-                    <option value="สูญหาย">สูญหาย</option>
-                </select>
-                <select id="filter-community" class="form-control" style="flex:1; min-width:140px;">
-                    <option value="">ชุมชน: ทั้งหมด</option>
-                </select>
-                <select id="filter-device-type" class="form-control" style="flex:1; min-width:150px;">
-                    <option value="">ประเภทอุปกรณ์: ทั้งหมด</option>
-                    <option value="ลำโพง">ลำโพง</option>
-                    <option value="ลำโพงไร้สาย">ลำโพงไร้สาย</option>
-                    <option value="กล้องวงจรปิด">กล้องวงจรปิด</option>
-                    <option value="เครื่องขยายเสียง">เครื่องขยายเสียง</option>
-                    <option value="เซิฟเวอร์วงจรปิด">เซิฟเวอร์วงจรปิด</option>
-                </select>
+        <div id="list-filter-bar" class="filter-bar">
+            <div class="filter-bar-head" onclick="window.toggleFilterPanel('list', event)">
+                <div class="filter-bar-title-group">
+                    <span class="filter-bar-title">
+                        <i class="fas fa-filter"></i> ค้นหาและตัวกรอง
+                    </span>
+                    <span id="list-filter-active-badge" class="filter-active-badge"></span>
+                </div>
+                <div class="filter-head-actions">
+                    <button type="button" id="btn-reset-list-filter" class="btn-filter-reset" onclick="window.resetListFilters(event)">
+                        <i class="fas fa-rotate-left"></i> ล้างค่า
+                    </button>
+                    <button type="button" id="btn-toggle-list-filter" class="btn-filter-toggle" aria-expanded="true" onclick="window.toggleFilterPanel('list', event)">
+                        <i class="fas fa-chevron-up toggle-chevron"></i> ซ่อนตัวกรอง
+                    </button>
+                </div>
+            </div>
+            <div id="list-filter-chips" class="filter-chips-strip"></div>
+            <div class="filter-bar-body">
+                <input type="text" id="search-input" class="form-control" placeholder="ค้นหาเป้าหมาย, ชื่อจุดติดตั้ง, ชุมชน, ประเภทอุปกรณ์, หมายเหตุ...">
+                <div class="filter-select-row">
+                    <select id="filter-status" class="form-control">
+                        <option value="">สถานะ: ทั้งหมด</option>
+                        <option value="ใช้งานได้">ใช้งานได้</option>
+                        <option value="ชำรุด">ชำรุด</option>
+                        <option value="สูญหาย">สูญหาย</option>
+                    </select>
+                    <select id="filter-community" class="form-control">
+                        <option value="">ชุมชน: ทั้งหมด</option>
+                    </select>
+                    <select id="filter-device-type" class="form-control">
+                        <option value="">ประเภทอุปกรณ์: ทั้งหมด</option>
+                        <option value="ลำโพง">ลำโพง</option>
+                        <option value="ลำโพงไร้สาย">ลำโพงไร้สาย</option>
+                        <option value="กล้องวงจรปิด">กล้องวงจรปิด</option>
+                        <option value="เครื่องขยายเสียง">เครื่องขยายเสียง</option>
+                        <option value="เซิฟเวอร์วงจรปิด">เซิฟเวอร์วงจรปิด</option>
+                    </select>
+                </div>
             </div>
         </div>
 
@@ -268,10 +291,281 @@
         </div>
     </div>
 
+    <!-- 📊 MENU 4: KPI & สถิติเปรียบเทียบ -->
+    <div id="page-kpi" class="page">
+        <div class="kpi-page-inner">
+            <!-- Collapsible KPI Filter Bar -->
+            <div id="kpi-filter-bar" class="filter-bar kpi-filter-bar">
+                <div class="filter-bar-head" onclick="window.toggleFilterPanel('kpi', event)">
+                    <div class="filter-bar-title-group">
+                        <span class="filter-bar-title">
+                            <i class="fas fa-sliders"></i> ตัวกรองข้อมูล KPI
+                        </span>
+                        <span id="kpi-filter-active-badge" class="filter-active-badge"></span>
+                    </div>
+                    <div class="filter-head-actions">
+                        <button type="button" id="btn-reset-kpi-filter" class="btn-filter-reset" onclick="window.resetKpiFilters(event)">
+                            <i class="fas fa-rotate-left"></i> ล้างค่า
+                        </button>
+                        <button type="button" id="btn-toggle-kpi-filter" class="btn-filter-toggle" aria-expanded="true" onclick="window.toggleFilterPanel('kpi', event)">
+                            <i class="fas fa-chevron-up toggle-chevron"></i> ซ่อนตัวกรอง
+                        </button>
+                    </div>
+                </div>
+                <div id="kpi-filter-chips" class="filter-chips-strip"></div>
+                <div class="filter-bar-body">
+                    <div class="kpi-filter-grid">
+                        <div class="kpi-field">
+                            <label for="kpi-filter-community" class="kpi-field-label"><i class="fas fa-map-pin"></i> ชุมชน</label>
+                            <select id="kpi-filter-community" class="form-control">
+                                <option value="">ชุมชน: ทั้งหมด</option>
+                            </select>
+                        </div>
+                        <div class="kpi-field">
+                            <label for="kpi-filter-device-type" class="kpi-field-label"><i class="fas fa-tower-broadcast"></i> ประเภทอุปกรณ์</label>
+                            <select id="kpi-filter-device-type" class="form-control">
+                                <option value="">ประเภทอุปกรณ์: ทั้งหมด</option>
+                                <option value="ลำโพง">ลำโพง</option>
+                                <option value="ลำโพงไร้สาย">ลำโพงไร้สาย</option>
+                                <option value="กล้องวงจรปิด">กล้องวงจรปิด</option>
+                                <option value="เครื่องขยายเสียง">เครื่องขยายเสียง</option>
+                                <option value="เซิฟเวอร์วงจรปิด">เซิฟเวอร์วงจรปิด</option>
+                            </select>
+                        </div>
+                        <div class="kpi-field">
+                            <label for="kpi-filter-status" class="kpi-field-label"><i class="fas fa-heart-pulse"></i> สถานะ</label>
+                            <select id="kpi-filter-status" class="form-control">
+                                <option value="">สถานะ: ทั้งหมด</option>
+                                <option value="ใช้งานได้">ใช้งานได้</option>
+                                <option value="ชำรุด">ชำรุด</option>
+                                <option value="สูญหาย">สูญหาย</option>
+                            </select>
+                        </div>
+                        <div class="kpi-field">
+                            <label for="kpi-filter-location-type" class="kpi-field-label"><i class="fas fa-thumbtack"></i> ตำแหน่งติดตั้ง</label>
+                            <select id="kpi-filter-location-type" class="form-control">
+                                <option value="">ตำแหน่งติดตั้ง: ทั้งหมด</option>
+                                <option value="เสาไฟ">เสาไฟ</option>
+                                <option value="เสาอื่นๆ">เสาอื่นๆ</option>
+                                <option value="อาคาร/ห้องควบคุม">อาคาร/ห้องควบคุม</option>
+                                <option value="ศาลาชุมชน">ศาลาชุมชน</option>
+                                <option value="อื่นๆ">อื่นๆ</option>
+                            </select>
+                        </div>
+                        <div class="kpi-field">
+                            <label for="kpi-filter-year" class="kpi-field-label"><i class="fas fa-calendar"></i> ปี (พ.ศ.)</label>
+                            <select id="kpi-filter-year" class="form-control">
+                                <option value="">ปี (พ.ศ.): ทั้งหมด</option>
+                            </select>
+                        </div>
+                        <div class="kpi-field">
+                            <label for="kpi-filter-month" class="kpi-field-label"><i class="fas fa-calendar-days"></i> เดือน</label>
+                            <select id="kpi-filter-month" class="form-control">
+                                <option value="">เดือน: ทั้งหมด</option>
+                            </select>
+                        </div>
+                        <div class="kpi-field">
+                            <label for="kpi-filter-day" class="kpi-field-label"><i class="fas fa-calendar-day"></i> วัน</label>
+                            <select id="kpi-filter-day" class="form-control">
+                                <option value="">วัน: ทั้งหมด</option>
+                            </select>
+                        </div>
+                        <div class="kpi-field">
+                            <label for="kpi-filter-date-field" class="kpi-field-label"><i class="fas fa-clock"></i> อ้างอิงวันที่</label>
+                            <select id="kpi-filter-date-field" class="form-control">
+                                <option value="created">วันที่สำรวจ (ครั้งแรก)</option>
+                                <option value="updated">วันที่แก้ไขล่าสุด</option>
+                                <option value="any">วันที่สำรวจหรือแก้ไข</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="kpi-filter-footer">
+                        <span id="kpi-scope-summary" class="kpi-scope-text">กำลังโหลดข้อมูลสถิติ...</span>
+                        <button type="button" class="btn-kpi-map-sync" onclick="window.applyKpiFiltersToMapList()">
+                            <i class="fas fa-map-location-dot"></i> ดูจุดที่กรองในหน้าแผนที่
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI Summary Cards -->
+            <div class="kpi-summary-grid">
+                <div class="kpi-stat-card tone-primary">
+                    <div class="kpi-stat-body">
+                        <div class="kpi-stat-label">จุดติดตั้งทั้งหมด (ตามตัวกรอง)</div>
+                        <div id="kpi-val-total" class="kpi-stat-value val-primary">0</div>
+                        <div id="kpi-sub-total" class="kpi-stat-sub">กำลังโหลดข้อมูล...</div>
+                    </div>
+                    <div class="kpi-stat-icon icon-primary">
+                        <i class="fas fa-tower-broadcast"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-stat-card tone-success">
+                    <div class="kpi-stat-body">
+                        <div class="kpi-stat-label">อัตราความพร้อมใช้งาน</div>
+                        <div id="kpi-val-readiness" class="kpi-stat-value val-success">0%</div>
+                        <div id="kpi-sub-readiness" class="kpi-stat-sub">กำลังคำนวณ...</div>
+                    </div>
+                    <div class="kpi-stat-icon icon-success">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-stat-card tone-danger">
+                    <div class="kpi-stat-body">
+                        <div class="kpi-stat-label">ต้องซ่อมบำรุง / สูญหาย</div>
+                        <div id="kpi-val-issues" class="kpi-stat-value val-danger">0</div>
+                        <div id="kpi-sub-issues" class="kpi-stat-sub">ชำรุด 0 จุด • สูญหาย 0 จุด</div>
+                    </div>
+                    <div class="kpi-stat-icon icon-danger">
+                        <i class="fas fa-screwdriver-wrench"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-stat-card tone-violet">
+                    <div class="kpi-stat-body">
+                        <div class="kpi-stat-label">ความครบถ้วนภาพถ่าย</div>
+                        <div id="kpi-val-photo" class="kpi-stat-value val-violet">0%</div>
+                        <div id="kpi-sub-photo" class="kpi-stat-sub">กำลังโหลดข้อมูล...</div>
+                    </div>
+                    <div class="kpi-stat-icon icon-violet">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid (2 Pie Charts + 2 Comparative Bar Charts) -->
+            <div class="kpi-charts-grid">
+                <!-- Pie Chart 1: Status Proportion -->
+                <div class="kpi-chart-card">
+                    <div class="kpi-chart-head">
+                        <div class="kpi-chart-title-wrap">
+                            <h4 class="kpi-chart-title"><i class="fas fa-chart-pie"></i> สัดส่วนสถานะอุปกรณ์</h4>
+                            <div class="kpi-chart-sub">เปรียบเทียบสัดส่วนใช้งานได้ / ชำรุด / สูญหาย</div>
+                        </div>
+                    </div>
+                    <div class="kpi-pie-layout">
+                        <div class="kpi-canvas-wrap is-pie">
+                            <canvas id="kpi-chart-status-pie"></canvas>
+                            <div id="kpi-empty-status-pie" class="kpi-chart-empty">
+                                <i class="fas fa-chart-pie"></i>
+                                <span>ไม่พบข้อมูลตามเงื่อนไขที่เลือก</span>
+                            </div>
+                        </div>
+                        <div id="kpi-legend-status-pie" class="kpi-pie-legend"></div>
+                    </div>
+                </div>
+
+                <!-- Pie Chart 2: Device Type / Location Type Proportion -->
+                <div class="kpi-chart-card">
+                    <div class="kpi-chart-head">
+                        <div class="kpi-chart-title-wrap">
+                            <h4 id="kpi-pie2-title" class="kpi-chart-title"><i class="fas fa-chart-pie"></i> สัดส่วนประเภทอุปกรณ์</h4>
+                            <div class="kpi-chart-sub">สลับดูสัดส่วนประเภทอุปกรณ์หรือตำแหน่งติดตั้ง</div>
+                        </div>
+                        <div class="kpi-seg-group">
+                            <button type="button" id="btn-pie2-device" class="kpi-seg-btn active" onclick="window.setKpiPie2Mode('device')">อุปกรณ์</button>
+                            <button type="button" id="btn-pie2-location" class="kpi-seg-btn" onclick="window.setKpiPie2Mode('location')">ตำแหน่ง</button>
+                        </div>
+                    </div>
+                    <div class="kpi-pie-layout">
+                        <div class="kpi-canvas-wrap is-pie">
+                            <canvas id="kpi-chart-device-pie"></canvas>
+                            <div id="kpi-empty-device-pie" class="kpi-chart-empty">
+                                <i class="fas fa-chart-pie"></i>
+                                <span>ไม่พบข้อมูลตามเงื่อนไขที่เลือก</span>
+                            </div>
+                        </div>
+                        <div id="kpi-legend-device-pie" class="kpi-pie-legend"></div>
+                    </div>
+                </div>
+
+                <!-- Bar Chart 1: Community Comparative Bar -->
+                <div class="kpi-chart-card">
+                    <div class="kpi-chart-head">
+                        <div class="kpi-chart-title-wrap">
+                            <h4 class="kpi-chart-title"><i class="fas fa-chart-bar"></i> เปรียบเทียบรายชุมชน</h4>
+                            <div class="kpi-chart-sub">เรียงจากชุมชนที่มีจุดติดตั้งมากที่สุด</div>
+                        </div>
+                        <div class="kpi-seg-group">
+                            <button type="button" id="btn-commbar-status" class="kpi-seg-btn active" onclick="window.setKpiCommBarMode('status')">เทียบสถานะ</button>
+                            <button type="button" id="btn-commbar-device" class="kpi-seg-btn" onclick="window.setKpiCommBarMode('device')">เทียบอุปกรณ์</button>
+                        </div>
+                    </div>
+                    <div id="kpi-wrap-comm-bar" class="kpi-canvas-wrap is-hbar">
+                        <canvas id="kpi-chart-comm-bar"></canvas>
+                        <div id="kpi-empty-comm-bar" class="kpi-chart-empty">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>ไม่พบข้อมูลตามเงื่อนไขที่เลือก</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bar Chart 2: Date / Month / Year Comparative Bar -->
+                <div class="kpi-chart-card">
+                    <div class="kpi-chart-head">
+                        <div class="kpi-chart-title-wrap">
+                            <h4 class="kpi-chart-title"><i class="fas fa-chart-column"></i> เปรียบเทียบตามช่วงเวลา (พ.ศ.)</h4>
+                            <div id="kpi-time-sub" class="kpi-chart-sub">เปรียบเทียบจำนวนอุปกรณ์รายเดือน</div>
+                        </div>
+                        <div class="kpi-seg-group">
+                            <button type="button" id="btn-time-auto" class="kpi-seg-btn active" onclick="window.setKpiTimeGranularity('auto')">อัตโนมัติ</button>
+                            <button type="button" id="btn-time-month" class="kpi-seg-btn" onclick="window.setKpiTimeGranularity('month')">เดือน</button>
+                            <button type="button" id="btn-time-day" class="kpi-seg-btn" onclick="window.setKpiTimeGranularity('day')">วัน</button>
+                            <button type="button" id="btn-time-year" class="kpi-seg-btn" onclick="window.setKpiTimeGranularity('year')">ปี</button>
+                        </div>
+                    </div>
+                    <div class="kpi-canvas-wrap is-bar">
+                        <canvas id="kpi-chart-time-bar"></canvas>
+                        <div id="kpi-empty-time-bar" class="kpi-chart-empty">
+                            <i class="fas fa-chart-column"></i>
+                            <span>ไม่พบข้อมูลวันที่ตามเงื่อนไขที่เลือก</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Community Comparison Table -->
+            <div class="kpi-table-card">
+                <div class="kpi-chart-head">
+                    <div class="kpi-chart-title-wrap">
+                        <h4 class="kpi-chart-title"><i class="fas fa-table-list"></i> ตารางสรุปเปรียบเทียบรายชุมชน</h4>
+                        <div id="kpi-table-sub" class="kpi-chart-sub">แตะที่แถวชุมชนเพื่อกรองเฉพาะชุมชนนั้น (แตะซ้ำเพื่อแสดงทั้งหมด)</div>
+                    </div>
+                    <div id="kpi-table-device-scope" class="kpi-table-scope-pill">
+                        <i class="fas fa-layer-group"></i> กำลังเทียบอุปกรณ์: <strong>ทุกประเภทอุปกรณ์</strong>
+                    </div>
+                </div>
+                <div class="kpi-table-wrap">
+                    <table class="kpi-table">
+                        <thead>
+                            <tr>
+                                <th>ชุมชน</th>
+                                <th>ประเภทอุปกรณ์</th>
+                                <th class="num">ทั้งหมด</th>
+                                <th class="num">ใช้งานได้</th>
+                                <th class="num">ชำรุด</th>
+                                <th class="num">สูญหาย</th>
+                                <th class="num">ความพร้อม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kpi-comm-tbody">
+                            <tr><td colspan="7" class="kpi-table-empty">กำลังโหลดข้อมูล...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 🧭 NAV BAR -->
     <div class="nav-bar">
         <div class="nav-item active" id="nav-list" onclick="window.switchPage('list', this)">
             <i class="fas fa-search-location"></i><span>รายการ</span>
+        </div>
+        <div class="nav-item" id="nav-kpi" onclick="window.switchPage('kpi', this)">
+            <i class="fas fa-chart-pie"></i><span>KPI</span>
         </div>
         <div class="nav-item" id="nav-add" onclick="window.switchPage('add', this)">
             <i class="fas fa-plus-circle"></i><span>เพิ่ม</span>
@@ -454,7 +748,8 @@
 
     <div id="toast-container"></div>
 
-    <script src="public/js/index.js"></script>
+    <script src="public/js/index.js?v=20261127"></script>
+    <script src="public/js/kpi.js?v=20261127"></script>
 
     <!-- 🖼️ MODAL: IMAGE ZOOM (Correct Location) -->
     <div id="img-modal" onclick="window.closeImgModal()">

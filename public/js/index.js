@@ -738,6 +738,9 @@
                     document.getElementById('data-count').innerText = "พบ " + data.length + " จุดติดตั้ง";
                     updateStatusCounts();
                     renderListView();
+                    if (typeof window.syncPoleMapKpiData === 'function') {
+                        window.syncPoleMapKpiData(allData);
+                    }
                 })
                 .getSpeakerData_Proxy();
         }
@@ -839,6 +842,9 @@
             });
 
             document.getElementById('data-count').innerText = "แสดง " + filteredCount + " จาก " + allData.length + " จุด";
+            if (typeof window.updateListFilterSummary === 'function') {
+                window.updateListFilterSummary();
+            }
             if (filteredCount === 0) {
                 container.innerHTML = '<div style="text-align:center; padding:30px; color:#ccc; background:white; border-radius:15px;">ไม่พบพิกัดที่ค้นหา</div>';
             }
@@ -1326,6 +1332,7 @@
             }
 
             if (pid === 'list' && map) setTimeout(function () { map.invalidateSize(); }, 300);
+            if (pid === 'kpi' && typeof window.onKpiTabShown === 'function') window.onKpiTabShown();
         };
 
         window.startCaptureAndSave = function () {

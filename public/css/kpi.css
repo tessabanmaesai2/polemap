@@ -1,0 +1,930 @@
+/* ==========================================================================
+   POLE MAP — Collapsible Filter Bar & KPI Dashboard Module (ARC-001 / ARC-003)
+   Supports Mobile Portrait, Mobile Landscape, Tablet, and Desktop viewports
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Collapsible Filter Bar (Shared between #page-list and #page-kpi)
+   -------------------------------------------------------------------------- */
+.filter-bar {
+  transition: padding 0.22s ease, box-shadow 0.22s ease;
+}
+
+.filter-bar.is-collapsed {
+  padding: 10px 14px;
+  gap: 6px;
+}
+
+.filter-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.filter-bar-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.filter-bar-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.filter-bar-title i {
+  color: var(--primary);
+  font-size: 13px;
+}
+
+.filter-active-badge {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e7f1ff;
+  color: var(--primary);
+  border: 1px solid rgba(13, 110, 253, 0.25);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.filter-active-badge.is-visible {
+  display: inline-flex;
+}
+
+.filter-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-filter-reset {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: var(--danger);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.18s;
+  white-space: nowrap;
+}
+
+.btn-filter-reset.is-visible {
+  display: inline-flex;
+}
+
+.btn-filter-reset:hover {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+}
+
+.btn-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--primary);
+  background: #f0f6ff;
+  color: var(--primary);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.18s;
+  white-space: nowrap;
+}
+
+.btn-filter-toggle:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.btn-filter-toggle:focus:not(:focus-visible),
+.btn-filter-reset:focus:not(:focus-visible),
+.kpi-seg-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.btn-filter-toggle:focus-visible,
+.btn-filter-reset:focus-visible,
+.kpi-seg-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn-filter-toggle .toggle-chevron {
+  transition: transform 0.2s ease;
+  font-size: 10.5px;
+}
+
+.filter-bar.is-collapsed .btn-filter-toggle {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.filter-bar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.filter-bar.is-collapsed .filter-bar-body {
+  display: none;
+}
+
+.filter-select-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.filter-chips-strip {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.filter-bar.is-collapsed .filter-chips-strip.has-chips {
+  display: flex;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid #e2e8f0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-chip i {
+  color: var(--primary);
+  font-size: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   2. KPI Page Shell & Filter Grid
+   -------------------------------------------------------------------------- */
+.kpi-page-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kpi-filter-bar {
+  margin-bottom: 0;
+}
+
+.kpi-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.kpi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kpi-field-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kpi-field-label i {
+  color: var(--primary);
+  font-size: 11px;
+}
+
+.kpi-field .form-control {
+  padding: 9px 12px;
+  font-size: 13.5px;
+  min-height: 40px;
+}
+
+.kpi-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.kpi-scope-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #334155;
+  font-weight: 500;
+}
+
+.kpi-scope-text strong {
+  color: var(--primary);
+}
+
+.btn-kpi-map-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: var(--primary);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.18s;
+  white-space: nowrap;
+}
+
+.btn-kpi-map-sync:hover {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   3. KPI Summary Metric Cards
+   -------------------------------------------------------------------------- */
+.kpi-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.kpi-stat-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  border-left: 5px solid var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.09);
+}
+
+.kpi-stat-card.tone-primary { border-left-color: var(--primary); }
+.kpi-stat-card.tone-success { border-left-color: var(--success); }
+.kpi-stat-card.tone-danger  { border-left-color: var(--danger); }
+.kpi-stat-card.tone-violet  { border-left-color: #7c3aed; }
+
+.kpi-stat-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.kpi-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.kpi-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #0f172a;
+}
+
+.kpi-stat-value.val-primary { color: var(--primary); }
+.kpi-stat-value.val-success { color: var(--success); }
+.kpi-stat-value.val-warning { color: #d97706; }
+.kpi-stat-value.val-danger  { color: var(--danger); }
+.kpi-stat-value.val-violet  { color: #7c3aed; }
+
+.kpi-stat-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 3px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.kpi-stat-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.kpi-stat-icon.icon-primary { background: #e7f1ff; color: var(--primary); }
+.kpi-stat-icon.icon-success { background: #dcfce7; color: var(--success); }
+.kpi-stat-icon.icon-danger  { background: #fee2e2; color: var(--danger); }
+.kpi-stat-icon.icon-violet  { background: #ede9fe; color: #7c3aed; }
+
+/* --------------------------------------------------------------------------
+   4. Charts Grid & Chart Cards (Pie + Comparative Bar)
+   -------------------------------------------------------------------------- */
+.kpi-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.kpi-chart-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 15px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.kpi-chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kpi-chart-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.kpi-chart-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.3;
+}
+
+.kpi-chart-title i {
+  color: var(--primary);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.kpi-chart-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.kpi-seg-group {
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.kpi-seg-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.16s;
+  white-space: nowrap;
+}
+
+.kpi-seg-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(13, 110, 253, 0.25);
+}
+
+.kpi-pie-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.kpi-canvas-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 210px;
+  height: 220px;
+}
+
+.kpi-canvas-wrap.is-pie {
+  max-width: 240px;
+  height: 210px;
+  margin: 0 auto;
+}
+
+.kpi-canvas-wrap.is-bar {
+  height: 270px;
+}
+
+.kpi-canvas-wrap.is-hbar {
+  height: 320px;
+}
+
+.kpi-chart-empty {
+  display: none;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+  padding: 16px;
+  z-index: 2;
+}
+
+.kpi-chart-empty.is-visible {
+  display: flex;
+}
+
+.kpi-chart-empty i {
+  font-size: 26px;
+  color: #cbd5e1;
+}
+
+/* Custom Readable HTML Legend for Pie Charts */
+.kpi-pie-legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kpi-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  font-size: 12.5px;
+}
+
+.kpi-legend-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kpi-legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.kpi-legend-name {
+  color: #1e293b;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpi-legend-val {
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kpi-legend-pct {
+  color: #64748b;
+  font-weight: 500;
+  font-size: 11.5px;
+  margin-left: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Community Breakdown Comparison Table
+   -------------------------------------------------------------------------- */
+.kpi-table-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 15px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.kpi-table-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f0f6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  flex-wrap: wrap;
+}
+
+.kpi-table-scope-pill i {
+  color: var(--primary);
+  font-size: 11.5px;
+}
+
+.kpi-table-scope-pill strong {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.kpi-table-scope-pill.is-filtered {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 2px 8px rgba(13, 110, 253, 0.22);
+}
+
+.kpi-table-scope-pill.is-filtered i,
+.kpi-table-scope-pill.is-filtered strong {
+  color: #ffffff;
+}
+
+.kpi-dev-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.kpi-dev-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #dbeafe;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.kpi-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  border: 1px solid #eef2f6;
+}
+
+.kpi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 620px;
+}
+
+.kpi-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.kpi-table th.num,
+.kpi-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kpi-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+}
+
+.kpi-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.kpi-table tbody tr {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.kpi-table tbody tr:hover {
+  background: #eff6ff;
+}
+
+.kpi-table .comm-name-cell {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.kpi-pill-ok {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.kpi-pill-bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.kpi-pill-miss {
+  color: var(--gray);
+  font-weight: 600;
+}
+
+.kpi-rate-bar-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.kpi-rate-track {
+  width: 54px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.kpi-rate-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--success);
+}
+
+.kpi-rate-fill.is-warn { background: #f59e0b; }
+.kpi-rate-fill.is-low  { background: var(--danger); }
+
+.kpi-table-empty {
+  text-align: center;
+  padding: 24px 12px;
+  color: #94a3b8;
+}
+
+/* --------------------------------------------------------------------------
+   6. Responsive Breakpoints (Portrait, Mobile Landscape, Tablet, Desktop)
+   -------------------------------------------------------------------------- */
+
+/* Tablet & Mobile Landscape (width >= 560px or landscape viewport) */
+@media (min-width: 560px), (orientation: landscape) and (min-width: 480px) {
+  .filter-select-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kpi-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Wide Mobile Landscape & Tablet (>= 760px) */
+@media (min-width: 760px) {
+  .kpi-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .kpi-charts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-pie-layout {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .kpi-canvas-wrap.is-pie {
+    width: 190px;
+    max-width: 190px;
+    height: 190px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .kpi-pie-legend {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Desktop / PC (>= 1100px) */
+@media (min-width: 1100px) {
+  .kpi-summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .kpi-canvas-wrap.is-pie {
+    width: 215px;
+    max-width: 215px;
+    height: 215px;
+  }
+
+  .kpi-canvas-wrap.is-bar {
+    height: 300px;
+  }
+}
+
+/* Compact Short-Height Mobile Landscape Ergonomics (e.g., 667x375, 844x390) */
+@media (orientation: landscape) and (max-height: 500px) {
+  body {
+    padding-top: 56px;
+    padding-bottom: 60px;
+  }
+
+  .header {
+    padding: 8px 16px;
+  }
+
+  #main-title {
+    font-size: 16px;
+  }
+
+  .logo-badge-opposite {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav-bar {
+    height: 52px;
+  }
+
+  .nav-item {
+    flex-direction: row;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .nav-item i {
+    font-size: 16px;
+    margin-bottom: 0;
+  }
+
+  .page {
+    padding: 10px 12px;
+  }
+
+  #map-outer-wrapper {
+    top: 56px;
+  }
+
+  #map-container {
+    height: 210px;
+  }
+
+  .filter-bar {
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .kpi-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kpi-field .form-control {
+    padding: 6px 10px;
+    font-size: 12.5px;
+    min-height: 34px;
+  }
+
+  .kpi-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kpi-stat-card {
+    padding: 10px 12px;
+  }
+
+  .kpi-stat-value {
+    font-size: 20px;
+  }
+
+  .kpi-stat-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+  }
+
+  .kpi-charts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kpi-chart-card {
+    padding: 12px;
+  }
+
+  .kpi-pie-layout {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .kpi-canvas-wrap.is-pie {
+    width: 170px;
+    max-width: 170px;
+    min-height: 170px;
+    height: 170px;
+    margin: 0 auto;
+  }
+
+  .kpi-canvas-wrap.is-bar {
+    height: 220px;
+  }
+}
+
+/* Very wide mobile landscape (e.g., 844x390 / 915x412): 4 KPI cards in 1 row */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 800px) {
+  .kpi-summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

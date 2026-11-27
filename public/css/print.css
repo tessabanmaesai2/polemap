@@ -91,8 +91,8 @@
 
 .print-stat-dot.s-comm     { background: #e7f1ff; color: var(--primary); }
 .print-stat-dot.s-ok       { background: #dcfce7; color: #15803d; }
-.print-stat-dot.s-degraded { background: #fef3c7; color: #b45309; }
-.print-stat-dot.s-bad      { background: #fee2e2; color: #b91c1c; }
+.print-stat-dot.s-bad      { background: #fef3c7; color: #b45309; }
+.print-stat-dot.s-degraded { background: #fee2e2; color: #991b1b; }
 .print-stat-dot.s-miss     { background: #e2e8f0; color: #475569; }
 
 .btn-excel-export {
@@ -387,8 +387,8 @@
 }
 
 .print-status-badge.st-ok       { background: var(--success); }
-.print-status-badge.st-degraded { background: var(--degraded-dark, #d97706); }
-.print-status-badge.st-bad      { background: var(--danger); }
+.print-status-badge.st-bad      { background: var(--broken-warn-dark, #d97706); }
+.print-status-badge.st-degraded { background: var(--degraded-dark, #b91c1c); }
 .print-status-badge.st-miss     { background: var(--gray); }
 
 .print-load-more-wrap {

@@ -17,14 +17,16 @@
       label: 'แจ้งซ่อม',
       newStatus: 'ชำรุด',
       icon: 'fa-screwdriver-wrench',
-      btnColor: '#dc3545',
+      swalIcon: 'question',
+      btnColor: '#d97706',
       logClass: 'l-repair',
-      placeholder: 'ระบุอาการเสีย เช่น ไม่มีเสียง, สายขาด, เสาเอียง...'
+      placeholder: 'ระบุอาการเสียที่รอซ่อม เช่น ไม่มีเสียง, สายขาด, เสาเอียง...'
     },
     repair_done: {
       label: 'ซ่อมเสร็จแล้ว',
       newStatus: 'ใช้งานได้',
       icon: 'fa-circle-check',
+      swalIcon: 'question',
       btnColor: '#198754',
       logClass: 'l-done',
       placeholder: 'ระบุรายละเอียดการซ่อม เช่น เปลี่ยนสายใหม่, ทดสอบเสียงปกติ...'
@@ -33,27 +35,37 @@
       label: 'เปลี่ยนใหม่',
       newStatus: 'ใช้งานได้',
       icon: 'fa-arrows-rotate',
+      swalIcon: 'question',
       btnColor: '#0d6efd',
       logClass: 'l-replace',
       placeholder: 'ระบุรุ่น/รายละเอียดอุปกรณ์ใหม่ที่ติดตั้งทดแทน...'
     },
     degraded: {
-      label: 'เสื่อมสภาพ',
-      newStatus: 'เสื่อมสภาพ',
-      icon: 'fa-triangle-exclamation',
-      btnColor: '#d97706',
+      label: 'ซ่อมไม่ได้ (เสื่อมสภาพ)',
+      newStatus: 'ซ่อมไม่ได้',
+      icon: 'fa-ban',
+      swalIcon: 'warning',
+      btnColor: '#b91c1c',
       logClass: 'l-degraded',
-      placeholder: 'ระบุสภาพความเสื่อม เช่น เสียงเบา/แตก, ตัวเครื่องผุกร่อน...'
+      placeholder: 'ระบุอาการพังถาวร/เสื่อมสภาพที่ซ่อมไม่ได้ เช่น บอร์ดไหม้, ผุพังตามอายุ, ซ่อมไม่คุ้ม รอเปลี่ยนใหม่...'
     },
     mark_missing: {
       label: 'แจ้งสูญหาย',
       newStatus: 'สูญหาย',
       icon: 'fa-circle-question',
+      swalIcon: 'warning',
       btnColor: '#6c757d',
       logClass: 'l-missing',
       placeholder: 'ระบุรายละเอียด/สาเหตุการสูญหาย...'
     }
   };
+
+  function normalizeStatus(st) {
+    var s = String(st || '').trim();
+    if (!s) return 'ใช้งานได้';
+    if (s === 'เสื่อมสภาพ') return 'ซ่อมไม่ได้';
+    return s;
+  }
 
   function escapeHtml(str) {
     return String(str == null ? '' : str)
@@ -65,10 +77,10 @@
   }
 
   function getStatusPillClass(status) {
-    var s = String(status || '').trim();
+    var s = normalizeStatus(status);
     if (s === 'ใช้งานได้') return 's-ok';
-    if (s === 'เสื่อมสภาพ') return 's-degraded';
     if (s === 'ชำรุด') return 's-bad';
+    if (s === 'ซ่อมไม่ได้') return 's-degraded';
     return 's-miss';
   }
 
@@ -87,18 +99,18 @@
   }
 
   window.getStatusColorVar = function (status) {
-    var s = String(status || '').trim();
+    var s = normalizeStatus(status);
     if (s === 'ใช้งานได้') return 'var(--success)';
-    if (s === 'เสื่อมสภาพ') return 'var(--degraded-dark, #d97706)';
-    if (s === 'ชำรุด') return 'var(--danger)';
+    if (s === 'ชำรุด') return 'var(--broken-warn-dark, #d97706)';
+    if (s === 'ซ่อมไม่ได้') return 'var(--degraded-dark, #b91c1c)';
     return 'var(--gray)';
   };
 
   window.getStatusMarkerColor = function (status) {
-    var s = String(status || '').trim();
+    var s = normalizeStatus(status);
     if (s === 'ใช้งานได้') return 'green';
-    if (s === 'เสื่อมสภาพ') return 'orange';
-    if (s === 'ชำรุด') return 'red';
+    if (s === 'ชำรุด') return 'orange';
+    if (s === 'ซ่อมไม่ได้') return 'red';
     return 'grey';
   };
 
@@ -135,7 +147,7 @@
       if (summary.repair_report_count > 0) pills.push('<span class="maint-counter-pill c-repair">แจ้งซ่อม ' + summary.repair_report_count + '</span>');
       if (summary.repair_done_count > 0) pills.push('<span class="maint-counter-pill c-done">ซ่อมเสร็จ ' + summary.repair_done_count + '</span>');
       if (summary.replace_count > 0) pills.push('<span class="maint-counter-pill c-replace">เปลี่ยนใหม่ ' + summary.replace_count + '</span>');
-      if (summary.degraded_count > 0) pills.push('<span class="maint-counter-pill c-degraded">เสื่อมสภาพ ' + summary.degraded_count + '</span>');
+      if (summary.degraded_count > 0) pills.push('<span class="maint-counter-pill c-degraded">ซ่อมไม่ได้ ' + summary.degraded_count + '</span>');
       if (summary.missing_count > 0) pills.push('<span class="maint-counter-pill c-missing">สูญหาย ' + summary.missing_count + '</span>');
       countersWrap.innerHTML = pills.length > 0
         ? pills.join('')
@@ -193,13 +205,13 @@
 
     var item = currentItem;
     var actorDisplay = currentUser.name || (typeof window.getSafeUserName === 'function' ? window.getSafeUserName(currentUser.username) : currentUser.username);
-    var curStatus = item.status || 'ใช้งานได้';
+    var curStatus = normalizeStatus(item.status);
     var nowThai = formatCurrentThaiDateTime();
     var defaultDtLocal = getLocalDateTimeInputValue();
 
     Swal.fire({
       title: 'ยืนยันการบันทึก "' + meta.label + '" ?',
-      icon: 'question',
+      icon: meta.swalIcon || 'question',
       html:
         '<div class="maint-confirm-box">' +
           '<div class="maint-confirm-summary">' +

@@ -31,8 +31,9 @@
                             copy.name = item.name;
                             copy.Note = item.note;
                             copy.note = item.note;
-                            copy.Status = item.status;
-                            copy.status = item.status;
+                            var normStatus = (item.status === 'เสื่อมสภาพ') ? 'ซ่อมไม่ได้' : (item.status || 'ใช้งานได้');
+                            copy.Status = normStatus;
+                            copy.status = normStatus;
                             copy.Coordinates = item.coordinates || (item.lat && item.lng ? item.lat + ',' + item.lng : '');
                             copy.coordinates = copy.Coordinates;
                             copy.Lat = parseFloat(item.lat);
@@ -752,10 +753,18 @@
         }
 
         function updateStatusCounts() {
-            var counts = { 'ใช้งานได้': 0, 'เสื่อมสภาพ': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
+            var counts = { 'ใช้งานได้': 0, 'ชำรุด': 0, 'ซ่อมไม่ได้': 0, 'สูญหาย': 0 };
             allData.forEach(function (item) {
-                if (counts[item.status] !== undefined) counts[item.status]++;
+                var st = (item.status === 'เสื่อมสภาพ') ? 'ซ่อมไม่ได้' : (item.status || 'ใช้งานได้');
+                if (counts[st] !== undefined) counts[st]++;
             });
+
+            var statusOptLabels = {
+                'ใช้งานได้': 'ใช้งานได้',
+                'ชำรุด': 'ชำรุด',
+                'ซ่อมไม่ได้': 'ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)',
+                'สูญหาย': 'สูญหาย'
+            };
 
             // Update Filter Dropdown safely by value
             var filterSel = document.getElementById('filter-status');
@@ -763,7 +772,7 @@
                 for (var i = 0; i < filterSel.options.length; i++) {
                     var opt = filterSel.options[i];
                     if (opt.value && counts[opt.value] !== undefined) {
-                        opt.text = opt.value + " (" + counts[opt.value] + ")";
+                        opt.text = (statusOptLabels[opt.value] || opt.value) + " (" + counts[opt.value] + ")";
                     }
                 }
             }
@@ -791,7 +800,7 @@
                 filteredCount++;
                 var iconColor = (typeof window.getStatusMarkerColor === 'function')
                     ? window.getStatusMarkerColor(item.status)
-                    : (item.status === 'ใช้งานได้' ? 'green' : (item.status === 'เสื่อมสภาพ' ? 'orange' : (item.status === 'ชำรุด' ? 'red' : 'grey')));
+                    : (item.status === 'ใช้งานได้' ? 'green' : (item.status === 'ชำรุด' ? 'orange' : ((item.status === 'ซ่อมไม่ได้' || item.status === 'เสื่อมสภาพ') ? 'red' : 'grey')));
                 var markerIcon = new L.Icon({
                     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-' + iconColor + '.png',
                     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
@@ -823,10 +832,11 @@
 
                 // Status Badge Logic (Uses badge-ui for standard UI)
                 var sTerm = (item.status || "").trim();
+                if (sTerm === 'เสื่อมสภาพ') sTerm = 'ซ่อมไม่ได้';
                 var statusColor = (typeof window.getStatusColorVar === 'function')
                     ? window.getStatusColorVar(sTerm)
-                    : (sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'เสื่อมสภาพ' ? '#d97706' : (sTerm === 'ชำรุด' ? 'var(--danger)' : 'var(--gray)')));
-                var statusBadge = '<span class="badge-ui" style="background:' + statusColor + '; padding:2px 8px; font-size:10px;">' + item.status + '</span>';
+                    : (sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'ชำรุด' ? '#d97706' : (sTerm === 'ซ่อมไม่ได้' ? '#b91c1c' : 'var(--gray)')));
+                var statusBadge = '<span class="badge-ui" style="background:' + statusColor + '; padding:2px 8px; font-size:10px;">' + sTerm + '</span>';
 
                 card.style.borderLeftColor = statusColor;
 
@@ -1004,11 +1014,12 @@
                 // 6. Badge
                 var badge = document.getElementById('d-badge');
                 if (badge) {
-                    badge.innerText = item.status;
                     var sTerm = (item.status || "").trim();
+                    if (sTerm === 'เสื่อมสภาพ') sTerm = 'ซ่อมไม่ได้';
+                    badge.innerText = sTerm;
                     badge.style.background = (typeof window.getStatusColorVar === 'function')
                         ? window.getStatusColorVar(sTerm)
-                        : (sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'เสื่อมสภาพ' ? '#d97706' : (sTerm === 'ชำรุด' ? 'var(--danger)' : 'var(--gray)')));
+                        : (sTerm === 'ใช้งานได้' ? 'var(--success)' : (sTerm === 'ชำรุด' ? '#d97706' : (sTerm === 'ซ่อมไม่ได้' ? '#b91c1c' : 'var(--gray)')));
                 }
 
                 // 7. Admin Panel & Maintenance Section

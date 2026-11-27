@@ -11,7 +11,7 @@ const ExcelJS = require('exceljs');
 const { POLES_FILE } = require('../config.cjs');
 const { getThaiNow, parseThaiTimestamp, readJson } = require('../utils/core.cjs');
 const { getUserDisplayNameMap, resolveDisplayName } = require('../users/userService.cjs');
-const { MAINTENANCE_ACTIONS, summarizeMaintenanceLogs } = require('./poleService.cjs');
+const { normalizePoleStatus, MAINTENANCE_ACTIONS, summarizeMaintenanceLogs } = require('./poleService.cjs');
 
 const OFFICIAL_COMMUNITIES = [
   'แม่สาย หมู่ 1', 'ดอยเวา หมู่ 2', 'เวียงพาน หมู่ 3',
@@ -39,8 +39,8 @@ const REPORT_TYPE_META = {
     filePrefix: 'POLE_MAP_MaintenanceLog'
   },
   degraded_missing: {
-    label: 'รายงานอุปกรณ์เสื่อมสภาพ / สูญหาย',
-    filePrefix: 'POLE_MAP_DegradedMissing'
+    label: 'รายงานอุปกรณ์ซ่อมไม่ได้ (พัง/เสื่อมสภาพ) และสูญหาย',
+    filePrefix: 'POLE_MAP_UnrepairableMissing'
   },
   executive_kpi: {
     label: 'รายงานสรุปผู้บริหารและสถิติ KPI รายชุมชน',
@@ -115,16 +115,17 @@ const TOTAL_BORDER = {
 
 const STATUS_STYLE_MAP = {
   'ใช้งานได้': { fill: 'FFDCFCE7', font: 'FF15803D' },
-  'เสื่อมสภาพ': { fill: 'FFFEF3C7', font: 'FFB45309' },
-  'ชำรุด': { fill: 'FFFEE2E2', font: 'FFB91C1C' },
+  'ชำรุด': { fill: 'FFFEF3C7', font: 'FFB45309' },
+  'ซ่อมไม่ได้': { fill: 'FFFEE2E2', font: 'FF991B1B' },
   'สูญหาย': { fill: 'FFE2E8F0', font: 'FF475569' }
 };
 
 const ACTION_STYLE_MAP = {
-  'แจ้งซ่อม': { fill: 'FFFEE2E2', font: 'FFB91C1C' },
+  'แจ้งซ่อม': { fill: 'FFFEF3C7', font: 'FFB45309' },
   'ซ่อมเสร็จแล้ว': { fill: 'FFDCFCE7', font: 'FF15803D' },
   'เปลี่ยนใหม่': { fill: 'FFDBEAFE', font: 'FF1D4ED8' },
-  'เสื่อมสภาพ': { fill: 'FFFEF3C7', font: 'FFB45309' },
+  'ซ่อมไม่ได้ (เสื่อมสภาพ)': { fill: 'FFFEE2E2', font: 'FF991B1B' },
+  'เสื่อมสภาพ': { fill: 'FFFEE2E2', font: 'FF991B1B' },
   'สูญหาย': { fill: 'FFE2E8F0', font: 'FF475569' }
 };
 
@@ -148,7 +149,7 @@ function normalizeDeviceType(dev) {
 }
 
 function normalizeStatus(st) {
-  return st ? String(st).trim() : 'ใช้งานได้';
+  return normalizePoleStatus(st);
 }
 
 function normalizeCommunity(comm) {
@@ -170,9 +171,10 @@ function getCommunityRank(comm) {
 }
 
 function getStatusSeverityRank(st) {
-  if (st === 'ชำรุด') return 0;
-  if (st === 'เสื่อมสภาพ') return 1;
-  if (st === 'สูญหาย') return 2;
+  const s = normalizeStatus(st);
+  if (s === 'ซ่อมไม่ได้') return 0;
+  if (s === 'ชำรุด') return 1;
+  if (s === 'สูญหาย') return 2;
   return 3;
 }
 
@@ -276,7 +278,7 @@ function filterPolesForReport(poles, opts, nameMap) {
   const search = String(opts.search || '').trim().toLowerCase();
   const communities = toCleanArray(opts.communities);
   const deviceTypes = toCleanArray(opts.deviceTypes);
-  const statuses = toCleanArray(opts.statuses);
+  const statuses = toCleanArray(opts.statuses).map(normalizeStatus);
   const locationTypes = toCleanArray(opts.locationTypes);
   const maintenanceActions = toCleanArray(opts.maintenanceActions);
   const selectedIds = toCleanArray(opts.selectedIds);
@@ -540,7 +542,7 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
   });
 
   const colCount = 9;
-  const colWidths = [8, 26, 28, 12, 12, 12, 11, 11, 14];
+  const colWidths = [8, 26, 28, 12, 12, 12, 13, 11, 14];
   colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
   applyOfficialBanner(
@@ -561,8 +563,8 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
   filtered.forEach(p => {
     const st = normalizeStatus(p.status);
     if (st === 'ใช้งานได้') okCount++;
-    else if (st === 'เสื่อมสภาพ') degradedCount++;
     else if (st === 'ชำรุด') brokenCount++;
+    else if (st === 'ซ่อมไม่ได้') degradedCount++;
     else if (st === 'สูญหาย') missingCount++;
     if (p.image || p.image_url) withPhoto++;
 
@@ -574,21 +576,21 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
     sumMissingEvents += summary.missing_count;
 
     const dev = normalizeDeviceType(p.device_type);
-    if (!byType[dev]) byType[dev] = { total: 0, ok: 0, degraded: 0, broken: 0, missing: 0 };
+    if (!byType[dev]) byType[dev] = { total: 0, ok: 0, broken: 0, degraded: 0, missing: 0 };
     byType[dev].total++;
     if (st === 'ใช้งานได้') byType[dev].ok++;
-    else if (st === 'เสื่อมสภาพ') byType[dev].degraded++;
     else if (st === 'ชำรุด') byType[dev].broken++;
+    else if (st === 'ซ่อมไม่ได้') byType[dev].degraded++;
     else if (st === 'สูญหาย') byType[dev].missing++;
 
     const comm = normalizeCommunity(p.community);
     if (!byCommunity[comm]) {
-      byCommunity[comm] = { total: 0, ok: 0, degraded: 0, broken: 0, missing: 0, repairs: 0, devices: {} };
+      byCommunity[comm] = { total: 0, ok: 0, broken: 0, degraded: 0, missing: 0, repairs: 0, devices: {} };
     }
     byCommunity[comm].total++;
     if (st === 'ใช้งานได้') byCommunity[comm].ok++;
-    else if (st === 'เสื่อมสภาพ') byCommunity[comm].degraded++;
     else if (st === 'ชำรุด') byCommunity[comm].broken++;
+    else if (st === 'ซ่อมไม่ได้') byCommunity[comm].degraded++;
     else if (st === 'สูญหาย') byCommunity[comm].missing++;
     byCommunity[comm].repairs += summary.repair_report_count;
     byCommunity[comm].devices[dev] = (byCommunity[comm].devices[dev] || 0) + 1;
@@ -608,8 +610,8 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
   const overviewPairs = [
     [1, 'จุดติดตั้งทั้งหมดตามตัวกรอง', 'รวมทุกชุมชนและประเภทที่เลือก', total, 'จุด', total > 0 ? 1 : 0, 'แจ้งซ่อมสะสม', sumRepairReports, 'ครั้ง'],
     [2, 'สถานะ: ใช้งานได้', 'พร้อมใช้งานตามปกติ', okCount, 'จุด', pctVal(okCount), 'ซ่อมเสร็จแล้วสะสม', sumRepairDone, 'ครั้ง'],
-    [3, 'สถานะ: เสื่อมสภาพ', 'เริ่มเสื่อม / เฝ้าระวังบำรุงรักษา', degradedCount, 'จุด', pctVal(degradedCount), 'เปลี่ยนอุปกรณ์ใหม่สะสม', sumReplaced, 'ครั้ง'],
-    [4, 'สถานะ: ชำรุด', 'รอซ่อมบำรุง / แจ้งซ่อม', brokenCount, 'จุด', pctVal(brokenCount), 'บันทึกเสื่อมสภาพสะสม', sumDegradedEvents, 'ครั้ง'],
+    [3, 'สถานะ: ชำรุด', 'ขัดข้อง / รอซ่อมบำรุง (ซ่อมแซมได้)', brokenCount, 'จุด', pctVal(brokenCount), 'เปลี่ยนอุปกรณ์ใหม่สะสม', sumReplaced, 'ครั้ง'],
+    [4, 'สถานะ: ซ่อมไม่ได้', 'พังถาวร / เสื่อมสภาพจนใช้งานไม่ได้ (รอเปลี่ยนใหม่/จำหน่าย)', degradedCount, 'จุด', pctVal(degradedCount), 'บันทึกซ่อมไม่ได้ (เสื่อมสภาพ)', sumDegradedEvents, 'ครั้ง'],
     [5, 'สถานะ: สูญหาย', 'ตรวจสอบไม่พบอุปกรณ์', missingCount, 'จุด', pctVal(missingCount), 'แจ้งสูญหายสะสม', sumMissingEvents, 'ครั้ง'],
     [6, 'ความครบถ้วนภาพถ่ายประกอบ', `มีภาพ ${withPhoto} จุด / ไม่มีภาพ ${total - withPhoto} จุด`, withPhoto, 'จุด', pctVal(withPhoto), 'รวมประวัติการบันทึกทั้งหมด', sumRepairReports + sumRepairDone + sumReplaced + sumDegradedEvents + sumMissingEvents, 'ครั้ง']
   ];
@@ -634,7 +636,7 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
 
     if (idx === 1) { row.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } }; row.getCell(2).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FF15803D' } }; }
     if (idx === 2) { row.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } }; row.getCell(2).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FFB45309' } }; }
-    if (idx === 3) { row.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } }; row.getCell(2).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FFB91C1C' } }; }
+    if (idx === 3) { row.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } }; row.getCell(2).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FF991B1B' } }; }
     if (idx === 4) { row.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } }; row.getCell(2).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FF475569' } }; }
   });
 
@@ -643,7 +645,7 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
   // SECTION 2: Equipment Type Breakdown (9-col aligned)
   addSectionHeading(ws, r++, colCount, '2. สรุปจำนวนอุปกรณ์แยกตามประเภทอุปกรณ์');
   const devHead = ws.getRow(r++);
-  devHead.values = ['ลำดับ', 'ประเภทอุปกรณ์', 'หมายเหตุหมวดหมู่', 'ทั้งหมด', 'ใช้งานได้', 'เสื่อมสภาพ', 'ชำรุด', 'สูญหาย', 'ความพร้อม (%)'];
+  devHead.values = ['ลำดับ', 'ประเภทอุปกรณ์', 'หมายเหตุหมวดหมู่', 'ทั้งหมด', 'ใช้งานได้', 'ชำรุด', 'ซ่อมไม่ได้', 'สูญหาย', 'ความพร้อม (%)'];
   styleTableHeaderRow(devHead, colCount);
 
   const devStartRow = r;
@@ -656,8 +658,8 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
       `สัดส่วน ${total > 0 ? ((info.total / total) * 100).toFixed(1) : '0.0'}% ของทั้งหมด`,
       info.total,
       info.ok,
-      info.degraded,
       info.broken,
+      info.degraded,
       info.missing,
       info.total > 0 ? { formula: `E${row.number}/D${row.number}`, result: info.ok / info.total } : 0
     ];
@@ -681,8 +683,8 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
       '', 'รวมทุกประเภทอุปกรณ์', '',
       { formula: `SUM(D${devStartRow}:D${devEndRow})`, result: total },
       { formula: `SUM(E${devStartRow}:E${devEndRow})`, result: okCount },
-      { formula: `SUM(F${devStartRow}:F${devEndRow})`, result: degradedCount },
-      { formula: `SUM(G${devStartRow}:G${devEndRow})`, result: brokenCount },
+      { formula: `SUM(F${devStartRow}:F${devEndRow})`, result: brokenCount },
+      { formula: `SUM(G${devStartRow}:G${devEndRow})`, result: degradedCount },
       { formula: `SUM(H${devStartRow}:H${devEndRow})`, result: missingCount },
       total > 0 ? { formula: `E${totRow.number}/D${totRow.number}`, result: okCount / total } : 0
     ];
@@ -703,7 +705,7 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
   // SECTION 3: Community Comparison Table (9-col aligned)
   addSectionHeading(ws, r++, colCount, '3. ตารางสรุปเปรียบเทียบรายชุมชน (เรียงตามจำนวนจุดติดตั้ง)');
   const commHead = ws.getRow(r++);
-  commHead.values = ['ลำดับ', 'ชุมชน', 'ประเภทอุปกรณ์ที่พบ', 'ทั้งหมด', 'ใช้งานได้', 'เสื่อมสภาพ', 'ชำรุด', 'สูญหาย', 'ความพร้อม (%)'];
+  commHead.values = ['ลำดับ', 'ชุมชน', 'ประเภทอุปกรณ์ที่พบ', 'ทั้งหมด', 'ใช้งานได้', 'ชำรุด', 'ซ่อมไม่ได้', 'สูญหาย', 'ความพร้อม (%)'];
   styleTableHeaderRow(commHead, colCount);
 
   const commStartRow = r;
@@ -720,8 +722,8 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
       sanitizeExcelCell(devSummary),
       info.total,
       info.ok,
-      info.degraded,
       info.broken,
+      info.degraded,
       info.missing,
       info.total > 0 ? { formula: `E${row.number}/D${row.number}`, result: info.ok / info.total } : 0
     ];
@@ -737,8 +739,8 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
     for (let c = 4; c <= 8; c++) row.getCell(c).numFmt = '#,##0';
     row.getCell(9).numFmt = '0.0%';
     if (info.ok > 0) row.getCell(5).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FF15803D' } };
-    if (info.degraded > 0) row.getCell(6).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FFB45309' } };
-    if (info.broken > 0) row.getCell(7).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FFB91C1C' } };
+    if (info.broken > 0) row.getCell(6).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FFB45309' } };
+    if (info.degraded > 0) row.getCell(7).font = { name: FONT_NAME, size: 14, bold: true, color: { argb: 'FF991B1B' } };
   });
   const commEndRow = r - 1;
 
@@ -748,8 +750,8 @@ function buildSummaryWorksheet(wb, filtered, opts, generatedAt, nameMap, reportM
       '', `รวมทั้งหมด (${commEntries.length} ชุมชน)`, '',
       { formula: `SUM(D${commStartRow}:D${commEndRow})`, result: total },
       { formula: `SUM(E${commStartRow}:E${commEndRow})`, result: okCount },
-      { formula: `SUM(F${commStartRow}:F${commEndRow})`, result: degradedCount },
-      { formula: `SUM(G${commStartRow}:G${commEndRow})`, result: brokenCount },
+      { formula: `SUM(F${commStartRow}:F${commEndRow})`, result: brokenCount },
+      { formula: `SUM(G${commStartRow}:G${commEndRow})`, result: degradedCount },
       { formula: `SUM(H${commStartRow}:H${commEndRow})`, result: missingCount },
       total > 0 ? { formula: `E${totRow.number}/D${totRow.number}`, result: okCount / total } : 0
     ];

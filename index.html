@@ -22,10 +22,10 @@
     <!-- Chart.js (KPI Pie & Comparative Bar Charts) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
-    <link rel="stylesheet" href="public/css/index.css?v=20261127e">
-    <link rel="stylesheet" href="public/css/kpi.css?v=20261127e">
-    <link rel="stylesheet" href="public/css/print.css?v=20261127e">
-    <link rel="stylesheet" href="public/css/maintenance.css?v=20261127e">
+    <link rel="stylesheet" href="public/css/index.css?v=20261127f">
+    <link rel="stylesheet" href="public/css/kpi.css?v=20261127f">
+    <link rel="stylesheet" href="public/css/print.css?v=20261127f">
+    <link rel="stylesheet" href="public/css/maintenance.css?v=20261127f">
 
 
 
@@ -109,8 +109,8 @@
                     <select id="filter-status" class="form-control">
                         <option value="">สถานะ: ทั้งหมด</option>
                         <option value="ใช้งานได้">ใช้งานได้</option>
-                        <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
                         <option value="ชำรุด">ชำรุด</option>
+                        <option value="ซ่อมไม่ได้">ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)</option>
                         <option value="สูญหาย">สูญหาย</option>
                     </select>
                     <select id="filter-community" class="form-control">
@@ -239,8 +239,8 @@
                 *</label>
             <select id="add-status" class="form-control" style="margin-bottom:15px;">
                 <option value="ใช้งานได้">ใช้งานได้</option>
-                <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
-                <option value="ชำรุด">ชำรุด</option>
+                <option value="ชำรุด">ชำรุด (รอซ่อม)</option>
+                <option value="ซ่อมไม่ได้">ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)</option>
                 <option value="สูญหาย">สูญหาย</option>
             </select>
 
@@ -289,7 +289,7 @@
                         <i class="fas fa-clock-rotate-left"></i> ประวัติซ่อม-เปลี่ยนใหม่
                     </button>
                     <button type="button" class="print-rtype-pill" data-report-type="degraded_missing" onclick="window.selectPrintReportType('degraded_missing')">
-                        <i class="fas fa-triangle-exclamation"></i> เสื่อมสภาพ / สูญหาย
+                        <i class="fas fa-ban"></i> ซ่อมไม่ได้ / สูญหาย
                     </button>
                     <button type="button" class="print-rtype-pill" data-report-type="executive_kpi" onclick="window.selectPrintReportType('executive_kpi')">
                         <i class="fas fa-chart-pie"></i> สรุปผู้บริหาร (KPI)
@@ -353,10 +353,11 @@
                             <select id="print-filter-status" class="form-control">
                                 <option value="">สถานะ: ทั้งหมด</option>
                                 <option value="ใช้งานได้">ใช้งานได้</option>
-                                <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
-                                <option value="ชำรุด">ชำรุด</option>
+                                <option value="ชำรุด">ชำรุด (รอซ่อม)</option>
+                                <option value="ซ่อมไม่ได้">ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)</option>
                                 <option value="สูญหาย">สูญหาย</option>
-                                <option value="__DEGRADED_MISSING__">เสื่อมสภาพ + สูญหาย</option>
+                                <option value="__DEGRADED_MISSING__">ซ่อมไม่ได้ + สูญหาย (รอเปลี่ยน/จำหน่าย)</option>
+                                <option value="__UNUSABLE_ALL__">ใช้งานไม่ได้ทั้งหมด (ชำรุด+ซ่อมไม่ได้+สูญหาย)</option>
                             </select>
                         </div>
                         <div class="kpi-field">
@@ -369,10 +370,10 @@
                             <label for="print-filter-maint" class="kpi-field-label"><i class="fas fa-screwdriver-wrench"></i> ประวัติซ่อมบำรุง</label>
                             <select id="print-filter-maint" class="form-control">
                                 <option value="">ประวัติซ่อม: ทั้งหมด</option>
-                                <option value="report_repair">เคยแจ้งซ่อม</option>
+                                <option value="report_repair">เคยแจ้งซ่อม (ชำรุด)</option>
                                 <option value="repair_done">เคยซ่อมเสร็จแล้ว</option>
                                 <option value="replace_new">เคยเปลี่ยนใหม่</option>
-                                <option value="degraded">เคยบันทึกเสื่อมสภาพ</option>
+                                <option value="degraded">เคยบันทึกซ่อมไม่ได้ (เสื่อมสภาพ)</option>
                                 <option value="mark_missing">เคยแจ้งสูญหาย</option>
                             </select>
                         </div>
@@ -389,7 +390,7 @@
                             <select id="print-sort-by" class="form-control">
                                 <option value="community_code">ชุมชน ➔ รหัสเสา (แนะนำ)</option>
                                 <option value="pole_code">รหัสเสา (MS-001 ➔ ล่าสุด)</option>
-                                <option value="status">สถานะ (ชำรุด/เสื่อมขึ้นก่อน)</option>
+                                <option value="status">สถานะ (ซ่อมไม่ได้/ชำรุดขึ้นก่อน)</option>
                                 <option value="date_desc">วันที่สำรวจ (ใหม่ ➔ เก่า)</option>
                             </select>
                         </div>
@@ -564,8 +565,8 @@
                             <select id="kpi-filter-status" class="form-control">
                                 <option value="">สถานะ: ทั้งหมด</option>
                                 <option value="ใช้งานได้">ใช้งานได้</option>
-                                <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
-                                <option value="ชำรุด">ชำรุด</option>
+                                <option value="ชำรุด">ชำรุด (รอซ่อม)</option>
+                                <option value="ซ่อมไม่ได้">ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)</option>
                                 <option value="สูญหาย">สูญหาย</option>
                             </select>
                         </div>
@@ -642,9 +643,9 @@
 
                 <div class="kpi-stat-card tone-danger">
                     <div class="kpi-stat-body">
-                        <div class="kpi-stat-label">ต้องซ่อมบำรุง / สูญหาย</div>
+                        <div class="kpi-stat-label">ใช้งานไม่ได้ / ต้องดำเนินการ</div>
                         <div id="kpi-val-issues" class="kpi-stat-value val-danger">0</div>
-                        <div id="kpi-sub-issues" class="kpi-stat-sub">ชำรุด 0 จุด • สูญหาย 0 จุด</div>
+                        <div id="kpi-sub-issues" class="kpi-stat-sub">ชำรุด 0 • ซ่อมไม่ได้ 0 • สูญหาย 0</div>
                     </div>
                     <div class="kpi-stat-icon icon-danger">
                         <i class="fas fa-screwdriver-wrench"></i>
@@ -670,7 +671,7 @@
                     <div class="kpi-chart-head">
                         <div class="kpi-chart-title-wrap">
                             <h4 class="kpi-chart-title"><i class="fas fa-chart-pie"></i> สัดส่วนสถานะอุปกรณ์</h4>
-                            <div class="kpi-chart-sub">เปรียบเทียบใช้งานได้ / เสื่อมสภาพ / ชำรุด / สูญหาย</div>
+                            <div class="kpi-chart-sub">เปรียบเทียบใช้งานได้ / ชำรุด / ซ่อมไม่ได้ / สูญหาย</div>
                         </div>
                     </div>
                     <div class="kpi-pie-layout">
@@ -773,8 +774,8 @@
                                 <th>ประเภทอุปกรณ์</th>
                                 <th class="num">ทั้งหมด</th>
                                 <th class="num">ใช้งานได้</th>
-                                <th class="num">เสื่อมสภาพ</th>
                                 <th class="num">ชำรุด</th>
+                                <th class="num">ซ่อมไม่ได้</th>
                                 <th class="num">สูญหาย</th>
                                 <th class="num">ความพร้อม</th>
                             </tr>
@@ -870,7 +871,7 @@
                             <i class="fas fa-arrows-rotate"></i> เปลี่ยนใหม่
                         </button>
                         <button type="button" class="btn-maint act-degraded" onclick="window.confirmMaintenanceAction('degraded')">
-                            <i class="fas fa-triangle-exclamation"></i> เสื่อมสภาพ
+                            <i class="fas fa-ban"></i> ซ่อมไม่ได้ / พังถาวร
                         </button>
                         <button type="button" class="btn-maint act-missing" onclick="window.confirmMaintenanceAction('mark_missing')">
                             <i class="fas fa-circle-question"></i> แจ้งสูญหาย
@@ -956,8 +957,8 @@
                 <label>สถานะ</label>
                 <select id="edit-status" class="form-control">
                     <option value="ใช้งานได้">ใช้งานได้</option>
-                    <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
-                    <option value="ชำรุด">ชำรุด</option>
+                    <option value="ชำรุด">ชำรุด (รอซ่อม)</option>
+                    <option value="ซ่อมไม่ได้">ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)</option>
                     <option value="สูญหาย">สูญหาย</option>
                 </select>
 
@@ -1014,10 +1015,10 @@
 
     <div id="toast-container"></div>
 
-    <script src="public/js/index.js?v=20261127e"></script>
-    <script src="public/js/maintenance.js?v=20261127e"></script>
-    <script src="public/js/kpi.js?v=20261127e"></script>
-    <script src="public/js/print.js?v=20261127e"></script>
+    <script src="public/js/index.js?v=20261127f"></script>
+    <script src="public/js/maintenance.js?v=20261127f"></script>
+    <script src="public/js/kpi.js?v=20261127f"></script>
+    <script src="public/js/print.js?v=20261127f"></script>
 
     <!-- 🖼️ MODAL: IMAGE ZOOM (Correct Location) -->
     <div id="img-modal" onclick="window.closeImgModal()">

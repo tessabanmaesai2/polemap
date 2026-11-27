@@ -8,7 +8,7 @@
   <link rel="apple-touch-icon" href="polemap_logo.png" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="public/css/manage.css?v=20261127e" />
+  <link rel="stylesheet" href="public/css/manage.css?v=20261127f" />
 </head>
 <body>
 
@@ -60,11 +60,22 @@
     <div class="kpi-card" id="kpi-card-broken" onclick="filterByKpiStatus('ชำรุด')">
       <div>
         <div class="kpi-title">สถานะ: ชำรุด</div>
-        <div class="kpi-val" id="kpi-broken" style="color: var(--danger);">0</div>
-        <div class="kpi-sub">รอซ่อมบำรุง/แก้ไข</div>
+        <div class="kpi-val" id="kpi-broken" style="color: #d97706;">0</div>
+        <div class="kpi-sub">ขัดข้อง / รอซ่อมบำรุง</div>
       </div>
-      <div class="kpi-icon-box" style="background: #fee2e2; color: #dc2626;">
+      <div class="kpi-icon-box" style="background: #fef3c7; color: #d97706;">
         <i class="fa-solid fa-screwdriver-wrench"></i>
+      </div>
+    </div>
+
+    <div class="kpi-card" id="kpi-card-unrepairable" onclick="filterByKpiStatus('ซ่อมไม่ได้')">
+      <div>
+        <div class="kpi-title">สถานะ: ซ่อมไม่ได้</div>
+        <div class="kpi-val" id="kpi-unrepairable" style="color: #b91c1c;">0</div>
+        <div class="kpi-sub">พังถาวร/เสื่อมสภาพ รอเปลี่ยนใหม่</div>
+      </div>
+      <div class="kpi-icon-box" style="background: #fee2e2; color: #b91c1c;">
+        <i class="fa-solid fa-ban"></i>
       </div>
     </div>
 
@@ -110,8 +121,8 @@
       <select id="sheet-filter-stat" class="toolbar-select" onchange="renderGrid()">
         <option value="">สถานะ: ทั้งหมด</option>
         <option value="ใช้งานได้">ใช้งานได้</option>
-        <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
-        <option value="ชำรุด">ชำรุด</option>
+        <option value="ชำรุด">ชำรุด (รอซ่อม)</option>
+        <option value="ซ่อมไม่ได้">ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)</option>
         <option value="สูญหาย">สูญหาย</option>
       </select>
     </div>
@@ -222,8 +233,8 @@
           <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">สถานะ</label>
           <select id="new-status" class="form-field" style="margin-bottom:0;">
             <option value="ใช้งานได้">ใช้งานได้</option>
-            <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
-            <option value="ชำรุด">ชำรุด</option>
+            <option value="ชำรุด">ชำรุด (รอซ่อม)</option>
+            <option value="ซ่อมไม่ได้">ซ่อมไม่ได้ (พัง/เสื่อมสภาพ)</option>
             <option value="สูญหาย">สูญหาย</option>
           </select>
         </div>
@@ -273,6 +284,6 @@
   <!-- Toast Notification -->
   <div class="toast-msg" id="toast-msg"></div>
 
-  <script src="public/js/manage.js?v=20261127e"></script>
+  <script src="public/js/manage.js?v=20261127f"></script>
 </body>
 </html>

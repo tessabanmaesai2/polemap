@@ -67,7 +67,7 @@ function buildUsersWithStats(deviceTypeFilter = '') {
   const communitiesSet = new Set();
   const communityCounts = {};
   const locationCounts = {};
-  const byStatus = { 'ใช้งานได้': 0, 'เสื่อมสภาพ': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
+  const byStatus = { 'ใช้งานได้': 0, 'ชำรุด': 0, 'ซ่อมไม่ได้': 0, 'สูญหาย': 0 };
   let totalEdits = 0;
   let withPhotoCount = 0;
   const statsMap = {};
@@ -83,7 +83,8 @@ function buildUsersWithStats(deviceTypeFilter = '') {
     if (p.image_url || p.image || (Array.isArray(p.images) && p.images.length > 0)) {
       withPhotoCount++;
     }
-    const stVal = String(p.status || 'ใช้งานได้').trim() || 'ใช้งานได้';
+    let stVal = String(p.status || 'ใช้งานได้').trim() || 'ใช้งานได้';
+    if (stVal === 'เสื่อมสภาพ') stVal = 'ซ่อมไม่ได้';
     byStatus[stVal] = (byStatus[stVal] || 0) + 1;
 
     const creator = String(p.created_by || '').trim().toLowerCase();

@@ -4,18 +4,25 @@ const { getThaiNow, readJson, writeJsonAtomic } = require('../utils/core.cjs');
 const { getUserDisplayNameMap, resolveDisplayName } = require('../users/userService.cjs');
 const { safeDeleteUpload, saveBase64Image } = require('./uploadService.cjs');
 
+function normalizePoleStatus(status) {
+  const s = String(status || '').trim();
+  if (!s) return 'ใช้งานได้';
+  if (s === 'เสื่อมสภาพ') return 'ซ่อมไม่ได้';
+  return s;
+}
+
 const MAINTENANCE_ACTIONS = {
   report_repair: { action: 'report_repair', label: 'แจ้งซ่อม', status: 'ชำรุด' },
   repair_done: { action: 'repair_done', label: 'ซ่อมเสร็จแล้ว', status: 'ใช้งานได้' },
   replace_new: { action: 'replace_new', label: 'เปลี่ยนใหม่', status: 'ใช้งานได้' },
-  degraded: { action: 'degraded', label: 'เสื่อมสภาพ', status: 'เสื่อมสภาพ' },
+  degraded: { action: 'degraded', label: 'ซ่อมไม่ได้ (เสื่อมสภาพ)', status: 'ซ่อมไม่ได้' },
   mark_missing: { action: 'mark_missing', label: 'สูญหาย', status: 'สูญหาย' }
 };
 
 function mapStatusToActionKey(status) {
-  const s = String(status || '').trim();
+  const s = normalizePoleStatus(status);
   if (s === 'ชำรุด') return 'report_repair';
-  if (s === 'เสื่อมสภาพ') return 'degraded';
+  if (s === 'ซ่อมไม่ได้') return 'degraded';
   if (s === 'สูญหาย') return 'mark_missing';
   return 'repair_done';
 }
@@ -76,7 +83,10 @@ function summarizeMaintenanceLogs(rawLogs, nameMap) {
     const actorName = entry.actor
       ? resolveDisplayName(entry.actor, nameMap)
       : (entry.actor_name || 'เจ้าหน้าที่');
-    const label = entry.action_label || (def ? def.label : String(entry.action || 'อัปเดตสถานะ'));
+    const rawLabel = entry.action_label || (def ? def.label : String(entry.action || 'อัปเดตสถานะ'));
+    const label = (entry.action === 'degraded' && rawLabel === 'เสื่อมสภาพ')
+      ? MAINTENANCE_ACTIONS.degraded.label
+      : rawLabel;
     const ts = entry.timestamp || entry.recorded_at || '';
 
     if (idx === 0) {
@@ -123,8 +133,8 @@ function summarizeMaintenanceLogs(rawLogs, nameMap) {
       id: entry.id || '',
       action: entry.action || '',
       action_label: label,
-      prev_status: entry.prev_status || '',
-      new_status: entry.new_status || '',
+      prev_status: entry.prev_status ? normalizePoleStatus(entry.prev_status) : '',
+      new_status: entry.new_status ? normalizePoleStatus(entry.new_status) : '',
       note: entry.note || '',
       actor_name: actorName,
       timestamp: ts,
@@ -139,6 +149,7 @@ function enrichPoleDisplayNames(pole, nameMap) {
   const { publicLogs, summary } = summarizeMaintenanceLogs(pole.maintenance_logs, nameMap);
   return {
     ...pole,
+    status: normalizePoleStatus(pole.status),
     created_by_name: pole.created_by ? resolveDisplayName(pole.created_by, nameMap) : '',
     updated_by_name: pole.updated_by ? resolveDisplayName(pole.updated_by, nameMap) : '',
     maintenance_logs: publicLogs,
@@ -206,7 +217,7 @@ function handleCreatePole(req, res) {
       device_type: body.device_type || 'ลำโพง',
       location_type: locType,
       note: String(body.note || body.Note || '').trim(),
-      status: body.status || body.Status || 'ใช้งานได้',
+      status: normalizePoleStatus(body.status || body.Status || 'ใช้งานได้'),
       lat: lat || 0,
       lng: lng || 0,
       coordinates: String(coords || `${lat},${lng}`).trim(),
@@ -289,18 +300,21 @@ function handleUpdatePole(req, res) {
     let locType = body.location_type !== undefined ? body.location_type : (existing.location_type || 'เสาไฟ');
     if (locType === 'เสา (Pole)' || locType === 'เสาเทศบาล') locType = 'เสาไฟ';
 
-    const nextStatus = body.status !== undefined ? body.status : (body.Status !== undefined ? body.Status : existing.status);
+    const prevStatus = normalizePoleStatus(existing.status);
+    const nextStatus = normalizePoleStatus(
+      body.status !== undefined ? body.status : (body.Status !== undefined ? body.Status : prevStatus)
+    );
     const existingLogs = Array.isArray(existing.maintenance_logs) ? existing.maintenance_logs.slice() : [];
 
     // Automatically log status transitions done through the Edit form so no history is lost
-    if (nextStatus && nextStatus !== existing.status) {
+    if (nextStatus && nextStatus !== prevStatus) {
       const mappedKey = mapStatusToActionKey(nextStatus);
       const actionDef = MAINTENANCE_ACTIONS[mappedKey];
       existingLogs.unshift({
         id: crypto.randomUUID(),
         action: actionDef.action,
         action_label: actionDef.label,
-        prev_status: existing.status || 'ใช้งานได้',
+        prev_status: prevStatus,
         new_status: nextStatus,
         note: String(body.note !== undefined ? body.note : (body.Note !== undefined ? body.Note : '')).trim() || 'เปลี่ยนสถานะจากหน้าแก้ไขข้อมูล',
         actor: String(editor).trim(),
@@ -399,7 +413,7 @@ function handleMaintenanceAction(req, res) {
       id: crypto.randomUUID(),
       action: actionDef.action,
       action_label: actionDef.label,
-      prev_status: existing.status || 'ใช้งานได้',
+      prev_status: normalizePoleStatus(existing.status),
       new_status: actionDef.status,
       note: noteText,
       actor,
@@ -437,13 +451,13 @@ function handleMaintenanceAction(req, res) {
 
 function handleSummary(req, res) {
   const poles = readJson(POLES_FILE, []);
-  const byStatus = { 'ใช้งานได้': 0, 'เสื่อมสภาพ': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
+  const byStatus = { 'ใช้งานได้': 0, 'ชำรุด': 0, 'ซ่อมไม่ได้': 0, 'สูญหาย': 0 };
   const byType = {};
   const byLocation = {};
   const byCommunity = {};
 
   poles.forEach(p => {
-    const s = p.status || 'ใช้งานได้';
+    const s = normalizePoleStatus(p.status);
     byStatus[s] = (byStatus[s] || 0) + 1;
 
     const t = p.device_type || 'ลำโพง';
@@ -469,6 +483,7 @@ function handleSummary(req, res) {
 }
 
 module.exports = {
+  normalizePoleStatus,
   MAINTENANCE_ACTIONS,
   summarizeMaintenanceLogs,
   handleGetPoles,

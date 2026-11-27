@@ -23,7 +23,7 @@
     'เสาไฟ', 'เสาอื่นๆ', 'อาคาร/ห้องควบคุม', 'ศาลาชุมชน', 'อื่นๆ'
   ];
 
-  var STATUS_LIST = ['ใช้งานได้', 'เสื่อมสภาพ', 'ชำรุด', 'สูญหาย'];
+  var STATUS_LIST = ['ใช้งานได้', 'ชำรุด', 'ซ่อมไม่ได้', 'สูญหาย'];
 
   var THAI_MONTHS = [
     { num: 1, short: 'ม.ค.', full: 'มกราคม' },
@@ -42,8 +42,8 @@
 
   var STATUS_COLORS = {
     'ใช้งานได้': '#198754',
-    'เสื่อมสภาพ': '#f59e0b',
-    'ชำรุด': '#dc3545',
+    'ชำรุด': '#f59e0b',
+    'ซ่อมไม่ได้': '#b91c1c',
     'สูญหาย': '#6c757d'
   };
 
@@ -86,7 +86,8 @@
   }
 
   function normalizeStatus(st) {
-    return st ? String(st).trim() : 'ใช้งานได้';
+    var s = st ? String(st).trim() : 'ใช้งานได้';
+    return s === 'เสื่อมสภาพ' ? 'ซ่อมไม่ได้' : s;
   }
 
   function normalizeCommunity(comm) {
@@ -437,8 +438,8 @@
     filtered.forEach(function (item) {
       var st = normalizeStatus(item.status);
       if (st === 'ใช้งานได้') okCount++;
-      else if (st === 'เสื่อมสภาพ') degradedCount++;
       else if (st === 'ชำรุด') brokenCount++;
+      else if (st === 'ซ่อมไม่ได้') degradedCount++;
       else if (st === 'สูญหาย') missingCount++;
 
       if (item.Image || item.image || item.image_url) withPhoto++;
@@ -486,7 +487,7 @@
       elIssues.className = 'kpi-stat-value ' + (issueCount > 0 ? 'val-danger' : 'val-success');
     }
     if (elIssuesSub) {
-      elIssuesSub.textContent = 'เสื่อมสภาพ ' + degradedCount.toLocaleString('th-TH') + ' • ชำรุด ' + brokenCount.toLocaleString('th-TH') + ' • สูญหาย ' + missingCount.toLocaleString('th-TH');
+      elIssuesSub.textContent = 'ชำรุด ' + brokenCount.toLocaleString('th-TH') + ' • ซ่อมไม่ได้ ' + degradedCount.toLocaleString('th-TH') + ' • สูญหาย ' + missingCount.toLocaleString('th-TH');
     }
 
     var elPhoto = document.getElementById('kpi-val-photo');
@@ -553,8 +554,8 @@
       rowsMap[c].devices[dev] = (rowsMap[c].devices[dev] || 0) + 1;
       var st = normalizeStatus(item.status);
       if (st === 'ใช้งานได้') rowsMap[c].ok++;
-      else if (st === 'เสื่อมสภาพ') rowsMap[c].degraded++;
       else if (st === 'ชำรุด') rowsMap[c].broken++;
+      else if (st === 'ซ่อมไม่ได้') rowsMap[c].degraded++;
       else if (st === 'สูญหาย') rowsMap[c].missing++;
     });
 
@@ -576,8 +577,8 @@
         '<td>' + devHtml + '</td>' +
         '<td class="num"><strong>' + r.total.toLocaleString('th-TH') + '</strong></td>' +
         '<td class="num kpi-pill-ok">' + r.ok.toLocaleString('th-TH') + '</td>' +
-        '<td class="num kpi-pill-degraded">' + r.degraded.toLocaleString('th-TH') + '</td>' +
         '<td class="num kpi-pill-bad">' + r.broken.toLocaleString('th-TH') + '</td>' +
+        '<td class="num kpi-pill-degraded">' + r.degraded.toLocaleString('th-TH') + '</td>' +
         '<td class="num kpi-pill-miss">' + r.missing.toLocaleString('th-TH') + '</td>' +
         '<td class="num">' +
           '<span class="kpi-rate-bar-wrap">' +
@@ -704,7 +705,7 @@
   }
 
   function renderStatusPieChart(filtered) {
-    var counts = { 'ใช้งานได้': 0, 'เสื่อมสภาพ': 0, 'ชำรุด': 0, 'สูญหาย': 0 };
+    var counts = { 'ใช้งานได้': 0, 'ชำรุด': 0, 'ซ่อมไม่ได้': 0, 'สูญหาย': 0 };
     filtered.forEach(function (item) {
       var st = normalizeStatus(item.status);
       counts[st] = (counts[st] || 0) + 1;

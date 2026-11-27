@@ -41,18 +41,18 @@
 
   var REPORT_DESC_MAP = {
     master: 'รายงานทะเบียนจุดติดตั้งทั้งหมด — ชีตสรุปภาพรวม + รายการละเอียด เรียงตามชุมชนและรหัสเสา (พร้อมพิมพ์ A4 แนวนอน)',
-    repair_queue: 'รายงานแจ้งซ่อม / รอซ่อมบำรุง — คัดเฉพาะจุดชำรุด พร้อมวัน-เวลาแจ้ง ผู้แจ้ง อาการ และชีตประวัติซ่อม',
-    maintenance_history: 'รายงานประวัติซ่อม-เปลี่ยนใหม่ — รวมชีตประวัติเรียงวัน-เวลา แจ้งซ่อม / ซ่อมเสร็จ / เปลี่ยนใหม่ / เสื่อมสภาพ',
-    degraded_missing: 'รายงานเสื่อมสภาพ / สูญหาย — คัดเฉพาะรายการเสื่อมสภาพและสูญหาย เพื่อวางแผนจัดซื้อทดแทน',
+    repair_queue: 'รายงานแจ้งซ่อม / รอซ่อมบำรุง — คัดเฉพาะจุดชำรุด (ยังซ่อมได้) พร้อมวัน-เวลาแจ้ง ผู้แจ้ง อาการ และชีตประวัติซ่อม',
+    maintenance_history: 'รายงานประวัติซ่อม-เปลี่ยนใหม่ — รวมชีตประวัติเรียงวัน-เวลา แจ้งซ่อม / ซ่อมเสร็จ / เปลี่ยนใหม่ / ซ่อมไม่ได้ (เสื่อมสภาพ)',
+    degraded_missing: 'รายงานซ่อมไม่ได้ / สูญหาย — คัดเฉพาะจุดที่พังถาวร ซ่อมไม่ได้ (เสื่อมสภาพ) และสูญหาย เพื่อจัดซื้อเปลี่ยนใหม่/จำหน่าย',
     executive_kpi: 'รายงานสรุปผู้บริหาร (KPI) — เน้นชีตสรุปภาพรวม อัตราความพร้อม ยอดซ่อมสะสม และเปรียบเทียบรายชุมชน',
     custom: 'รายงานกำหนดเอง — เปิดครบทั้ง 3 ชีต และเลือกปรับแต่งคอลัมน์/ตัวกรองได้อิสระ'
   };
 
   var MAINT_LABEL_MAP = {
-    report_repair: 'แจ้งซ่อม',
+    report_repair: 'แจ้งซ่อม (ชำรุด)',
     repair_done: 'ซ่อมเสร็จแล้ว',
     replace_new: 'เปลี่ยนใหม่',
-    degraded: 'เสื่อมสภาพ',
+    degraded: 'ซ่อมไม่ได้ (เสื่อมสภาพ)',
     mark_missing: 'สูญหาย'
   };
 
@@ -110,7 +110,8 @@
   }
 
   function normalizeStatus(st) {
-    return st ? String(st).trim() : 'ใช้งานได้';
+    var s = st ? String(st).trim() : 'ใช้งานได้';
+    return s === 'เสื่อมสภาพ' ? 'ซ่อมไม่ได้' : s;
   }
 
   function normalizeCommunity(comm) {
@@ -128,9 +129,10 @@
   }
 
   function getStatusSeverityRank(st) {
-    if (st === 'ชำรุด') return 0;
-    if (st === 'เสื่อมสภาพ') return 1;
-    if (st === 'สูญหาย') return 2;
+    var s = normalizeStatus(st);
+    if (s === 'ซ่อมไม่ได้') return 0;
+    if (s === 'ชำรุด') return 1;
+    if (s === 'สูญหาย') return 2;
     return 3;
   }
 
@@ -418,7 +420,8 @@
     var maintVal = (document.getElementById('print-filter-maint') || {}).value || '';
 
     var statuses = [];
-    if (statVal === '__DEGRADED_MISSING__') statuses = ['เสื่อมสภาพ', 'สูญหาย'];
+    if (statVal === '__DEGRADED_MISSING__') statuses = ['ซ่อมไม่ได้', 'สูญหาย'];
+    else if (statVal === '__UNUSABLE_ALL__') statuses = ['ชำรุด', 'ซ่อมไม่ได้', 'สูญหาย'];
     else if (statVal) statuses = [statVal];
 
     return {
@@ -598,8 +601,8 @@
       selected.forEach(function (it) {
         var st = normalizeStatus(it.status);
         if (st === 'ใช้งานได้') okCount++;
-        else if (st === 'เสื่อมสภาพ') degradedCount++;
         else if (st === 'ชำรุด') brokenCount++;
+        else if (st === 'ซ่อมไม่ได้') degradedCount++;
         else if (st === 'สูญหาย') missingCount++;
         commSet[normalizeCommunity(it.community)] = true;
       });
@@ -616,8 +619,8 @@
         pillsEl.innerHTML =
           '<span class="print-stat-dot s-comm">' + Object.keys(commSet).length + ' ชุมชน</span>' +
           '<span class="print-stat-dot s-ok">ใช้งานได้ ' + okCount.toLocaleString('th-TH') + '</span>' +
-          '<span class="print-stat-dot s-degraded">เสื่อมสภาพ ' + degradedCount.toLocaleString('th-TH') + '</span>' +
           '<span class="print-stat-dot s-bad">ชำรุด ' + brokenCount.toLocaleString('th-TH') + '</span>' +
+          '<span class="print-stat-dot s-degraded">ซ่อมไม่ได้ ' + degradedCount.toLocaleString('th-TH') + '</span>' +
           '<span class="print-stat-dot s-miss">สูญหาย ' + missingCount.toLocaleString('th-TH') + '</span>';
       }
 
@@ -651,7 +654,7 @@
           var idStr = String(item.id);
           var isChecked = !excludedIds[idStr];
           var st = normalizeStatus(item.status);
-          var stCls = st === 'ใช้งานได้' ? 'st-ok' : (st === 'เสื่อมสภาพ' ? 'st-degraded' : (st === 'ชำรุด' ? 'st-bad' : 'st-miss'));
+          var stCls = st === 'ใช้งานได้' ? 'st-ok' : (st === 'ชำรุด' ? 'st-bad' : (st === 'ซ่อมไม่ได้' ? 'st-degraded' : 'st-miss'));
           var dateShort = (item.created_at || '-').split(' ')[0];
           return '<tr>' +
             '<td class="col-chk"><input type="checkbox" class="print-row-chk" data-id="' + escapeHtml(idStr) + '"' + (isChecked ? ' checked' : '') + '></td>' +

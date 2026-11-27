@@ -55,7 +55,7 @@ test('public read endpoints and modular frontend assets serve 200 OK', async () 
     assert.equal(res.status, 200, `Expected 200 for ${p}`);
   }
   const indexHtml = await fetch(`${base}/polemap/`).then(r => r.text());
-  for (const token of ['list-filter-bar', 'btn-toggle-list-filter', 'nav-kpi', 'page-kpi', 'kpi-filter-bar', 'btn-toggle-kpi-filter', 'kpi-chart-status-pie', 'kpi-chart-device-pie', 'kpi-chart-comm-bar', 'kpi-chart-time-bar', 'kpi-table-device-scope', 'print-report-type-grid', 'print-filter-bar', 'btn-export-excel', 'print-sheet-history', 'print-preview-tbody', 'maintenance-action-panel', 'maintenance-history-box', 'เสื่อมสภาพ', 'public/css/kpi.css', 'public/js/kpi.js', 'public/css/print.css', 'public/js/print.js', 'public/css/maintenance.css', 'public/js/maintenance.js']) {
+  for (const token of ['list-filter-bar', 'btn-toggle-list-filter', 'nav-kpi', 'page-kpi', 'kpi-filter-bar', 'btn-toggle-kpi-filter', 'kpi-chart-status-pie', 'kpi-chart-device-pie', 'kpi-chart-comm-bar', 'kpi-chart-time-bar', 'kpi-table-device-scope', 'print-report-type-grid', 'print-filter-bar', 'btn-export-excel', 'print-sheet-history', 'print-preview-tbody', 'maintenance-action-panel', 'maintenance-history-box', 'ซ่อมไม่ได้', 'เสื่อมสภาพ', 'public/css/kpi.css', 'public/js/kpi.js', 'public/css/print.css', 'public/js/print.js', 'public/css/maintenance.css', 'public/js/maintenance.js']) {
     assert.ok(indexHtml.includes(token), `index.html must include ${token}`);
   }
   assert.equal(indexHtml.includes('Google Sheets'), false, 'index.html must not contain legacy Google Sheets text');
@@ -108,7 +108,7 @@ test('maintenance lifecycle API enforces 401, maps 5 actions to 4 statuses, hide
   const expectedTransitions = [
     ['report_repair', 'ชำรุด', 'สายขาด ไม่มีเสียง'],
     ['repair_done', 'ใช้งานได้', 'ต่อสายใหม่เรียบร้อย'],
-    ['degraded', 'เสื่อมสภาพ', 'ลำโพงเสียงแตกเล็กน้อย'],
+    ['degraded', 'ซ่อมไม่ได้', 'บอร์ดไหม้/เสื่อมสภาพ ซ่อมไม่ได้'],
     ['replace_new', 'ใช้งานได้', 'เปลี่ยนดอกลำโพงใหม่'],
     ['mark_missing', 'สูญหาย', 'ตรวจไม่พบอุปกรณ์']
   ];

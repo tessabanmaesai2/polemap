@@ -26,15 +26,21 @@ const isFile = window.location.protocol === 'file:';
 
     let currentPhotoFilter = ''; // '' | 'missing' | 'has'
 
+    function normalizeManageStatus(st) {
+      const s = String(st || 'ใช้งานได้').trim();
+      return s === 'เสื่อมสภาพ' ? 'ซ่อมไม่ได้' : (s || 'ใช้งานได้');
+    }
+
     function updateManageKpis(sourceRows) {
       const rows = Array.isArray(sourceRows) ? sourceRows : allRows;
       const total = rows.length;
-      let active = 0, broken = 0, missing = 0, photos = 0;
+      let active = 0, broken = 0, unrepairable = 0, missing = 0, photos = 0;
       const comms = new Set();
       rows.forEach(r => {
-        const s = (r.status || 'ใช้งานได้').trim();
+        const s = normalizeManageStatus(r.status);
         if (s === 'ใช้งานได้') active++;
         else if (s === 'ชำรุด') broken++;
+        else if (s === 'ซ่อมไม่ได้') unrepairable++;
         else if (s === 'สูญหาย') missing++;
         if (r.image && String(r.image).trim() !== '') photos++;
         if (r.community) comms.add(r.community);
@@ -61,6 +67,8 @@ const isFile = window.location.protocol === 'file:';
       if (elAct) elAct.textContent = active.toLocaleString();
       const elBrk = document.getElementById('kpi-broken');
       if (elBrk) elBrk.textContent = broken.toLocaleString();
+      const elUnrep = document.getElementById('kpi-unrepairable');
+      if (elUnrep) elUnrep.textContent = unrepairable.toLocaleString();
       const elMis = document.getElementById('kpi-missing');
       if (elMis) elMis.textContent = missing.toLocaleString();
       const elPho = document.getElementById('kpi-photos');
@@ -91,6 +99,7 @@ const isFile = window.location.protocol === 'file:';
       if (statusVal === '') document.getElementById('kpi-card-all')?.classList.add('active-filter');
       else if (statusVal === 'ใช้งานได้') document.getElementById('kpi-card-active')?.classList.add('active-filter');
       else if (statusVal === 'ชำรุด') document.getElementById('kpi-card-broken')?.classList.add('active-filter');
+      else if (statusVal === 'ซ่อมไม่ได้') document.getElementById('kpi-card-unrepairable')?.classList.add('active-filter');
       else if (statusVal === 'สูญหาย') document.getElementById('kpi-card-missing')?.classList.add('active-filter');
     }
 
@@ -259,7 +268,7 @@ const isFile = window.location.protocol === 'file:';
       updateManageKpis(kpiBaseRows);
 
       const filtered = kpiBaseRows.filter(r => {
-        if (fStat && (r.status || 'ใช้งานได้') !== fStat) return false;
+        if (fStat && normalizeManageStatus(r.status) !== fStat) return false;
         const hasImg = !!(r.image && String(r.image).trim() !== '');
         if (currentPhotoFilter === 'missing' && hasImg) return false;
         if (currentPhotoFilter === 'has' && !hasImg) return false;
@@ -339,10 +348,10 @@ const isFile = window.location.protocol === 'file:';
             </td>
             <td>
               <select class="cell-select" id="stat-${r.id}">
-                <option value="ใช้งานได้" ${r.status === 'ใช้งานได้' ? 'selected' : ''}>ใช้งานได้</option>
-                <option value="เสื่อมสภาพ" ${r.status === 'เสื่อมสภาพ' ? 'selected' : ''}>เสื่อมสภาพ</option>
-                <option value="ชำรุด" ${r.status === 'ชำรุด' ? 'selected' : ''}>ชำรุด</option>
-                <option value="สูญหาย" ${r.status === 'สูญหาย' ? 'selected' : ''}>สูญหาย</option>
+                <option value="ใช้งานได้" ${normalizeManageStatus(r.status) === 'ใช้งานได้' ? 'selected' : ''}>ใช้งานได้</option>
+                <option value="ชำรุด" ${normalizeManageStatus(r.status) === 'ชำรุด' ? 'selected' : ''}>ชำรุด</option>
+                <option value="ซ่อมไม่ได้" ${normalizeManageStatus(r.status) === 'ซ่อมไม่ได้' ? 'selected' : ''}>ซ่อมไม่ได้</option>
+                <option value="สูญหาย" ${normalizeManageStatus(r.status) === 'สูญหาย' ? 'selected' : ''}>สูญหาย</option>
               </select>
             </td>
             <td><input type="text" class="cell-input" style="font-family:monospace; font-size:12px;" id="coords-${r.id}" value="${escapeHtml(r.coordinates || '')}" /></td>

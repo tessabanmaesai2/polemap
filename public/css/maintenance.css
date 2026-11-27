@@ -4,8 +4,10 @@
    ========================================================================== */
 
 :root {
-  --degraded: #f59e0b;
-  --degraded-dark: #d97706;
+  --broken-warn: #f59e0b;
+  --broken-warn-dark: #d97706;
+  --degraded: #dc2626;
+  --degraded-dark: #b91c1c;
 }
 
 /* Ensure SweetAlert2 confirmation popup ALWAYS renders above every modal */
@@ -77,9 +79,9 @@ div:where(.swal2-container) {
 }
 
 .btn-maint.act-repair {
-  background: #fef2f2;
-  color: #b91c1c;
-  border-color: #fecaca;
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
 }
 
 .btn-maint.act-done {
@@ -95,9 +97,9 @@ div:where(.swal2-container) {
 }
 
 .btn-maint.act-degraded {
-  background: #fffbeb;
-  color: #b45309;
-  border-color: #fde68a;
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
 }
 
 .btn-maint.act-missing {
@@ -160,10 +162,10 @@ div:where(.swal2-container) {
   color: #334155;
 }
 
-.maint-counter-pill.c-repair   { background: #fee2e2; color: #b91c1c; }
+.maint-counter-pill.c-repair   { background: #fef3c7; color: #b45309; }
 .maint-counter-pill.c-done     { background: #dcfce7; color: #15803d; }
 .maint-counter-pill.c-replace  { background: #dbeafe; color: #1d4ed8; }
-.maint-counter-pill.c-degraded { background: #fef3c7; color: #b45309; }
+.maint-counter-pill.c-degraded { background: #fee2e2; color: #991b1b; }
 .maint-counter-pill.c-missing  { background: #e2e8f0; color: #475569; }
 
 .maint-timeline {
@@ -184,10 +186,10 @@ div:where(.swal2-container) {
   font-size: 12px;
 }
 
-.maint-log-item.l-repair   { border-left-color: var(--danger); }
+.maint-log-item.l-repair   { border-left-color: var(--broken-warn-dark); }
 .maint-log-item.l-done     { border-left-color: var(--success); }
 .maint-log-item.l-replace  { border-left-color: var(--primary); }
-.maint-log-item.l-degraded { border-left-color: var(--degraded); }
+.maint-log-item.l-degraded { border-left-color: var(--degraded-dark); }
 .maint-log-item.l-missing  { border-left-color: var(--gray); }
 
 .maint-log-top {
@@ -269,8 +271,8 @@ div:where(.swal2-container) {
 }
 
 .maint-pill-status.s-ok       { background: var(--success); }
+.maint-pill-status.s-bad      { background: var(--broken-warn-dark); }
 .maint-pill-status.s-degraded { background: var(--degraded-dark); }
-.maint-pill-status.s-bad      { background: var(--danger); }
 .maint-pill-status.s-miss     { background: var(--gray); }
 
 .maint-confirm-label {
@@ -385,15 +387,15 @@ div:where(.swal2-container) {
   line-height: 1.35;
 }
 
-/* Status badge & pills for เสื่อมสภาพ across KPI & Print */
+/* Status badge & pills for ซ่อมไม่ได้ (พัง/เสื่อมสภาพ) across KPI & Print */
 .kpi-pill-degraded {
   color: var(--degraded-dark);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .print-stat-pill.pill-degraded {
-  background: #fef3c7;
-  color: #b45309;
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 .print-status-badge.st-degraded {
@@ -403,7 +405,7 @@ div:where(.swal2-container) {
 .print-select-chip.active.tone-degraded {
   background: var(--degraded-dark);
   border-color: var(--degraded-dark);
-  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.22);
+  box-shadow: 0 2px 6px rgba(185, 28, 28, 0.24);
 }
 
 @media (min-width: 560px), (orientation: landscape) and (min-width: 480px) {

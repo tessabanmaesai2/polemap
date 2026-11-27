@@ -707,7 +707,7 @@
 }
 
 .kpi-pill-bad {
-  color: var(--danger);
+  color: #d97706;
   font-weight: 600;
 }
 
